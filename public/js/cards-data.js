@@ -51,6 +51,14 @@
       badge: 'USA NOMES DA SALA',
       defaultEnabled: true,
       description: 'Coloca automaticamente o nome real dos amigos conectados na sala dentro das cartas pretas e brancas!'
+    },
+    {
+      id: 'historia_famosos',
+      name: 'História & Famosos (BR)',
+      emoji: '🎭',
+      badge: 'HISTÓRICOS + BR',
+      defaultEnabled: true,
+      description: 'Figuras históricas (boas e ruins) e celebridades atuais do Brasil em situações absurdas.'
     }
   ];
 
@@ -203,7 +211,23 @@
     { pack: 'amizade_toxica', text: 'Se {JOGADOR} abrisse uma igreja hoje, o primeiro mandamento seria ________.', pick: 1, optionalArticle: true },
     { pack: 'amizade_toxica', text: 'A última pesquisa no Google de {JOGADOR} antes de dormir foi: "é normal sentir prazer com ________?"', pick: 1, optionalArticle: true },
     { pack: 'amizade_toxica', text: 'O único motivo de {JOGADOR} ainda estar solteiro(a) é ________.', pick: 1, optionalArticle: true },
-    { pack: 'amizade_toxica', text: '{JOGADOR} pediu demissão depois que flagraram ________ na mesa dele(a).', pick: 1, optionalArticle: true }
+    { pack: 'amizade_toxica', text: '{JOGADOR} pediu demissão depois que flagraram ________ na mesa dele(a).', pick: 1, optionalArticle: true },
+
+    // ========================================================================
+    // PACOTE 5: HISTÓRIA & FAMOSOS DO BRASIL
+    // ========================================================================
+    { pack: 'historia_famosos', text: 'O que Dom Pedro I realmente gritou às margens do Ipiranga antes de proclamar a Independência? ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'Nos livros de história censurados, Cleópatra seduziu Júlio César usando apenas ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'O verdadeiro motivo de Napoleão Bonaparte ter invadido a Rússia foi ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'Em uma linha do tempo alternativa, Albert Einstein largou a física para se dedicar a ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'Se Anitta e Pablo Marçal abrissem uma empresa juntos, o produto principal seria ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'O próximo curso que o Padre Fábio de Melo vai lançar nas redes sociais é sobre ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'No próximo carnaval, Neymar vai alugar um camarote inteiro só para curtir ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'O que faltou no livro de receitas de Ana Maria Braga para o programa virar +18? ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'Genghis Khan conquistou metade do mundo movido a ________ e ________.', pick: 2, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'O quadro mais polêmico que o Faustão já apresentou no domingo foi "________".', pick: 1 },
+    { pack: 'historia_famosos', text: 'Se Lampião e Maria Bonita tivessem celular hoje em dia, o grupo do cangaço seria só sobre ________.', pick: 1, optionalArticle: true },
+    { pack: 'historia_famosos', text: 'Qual é o segredo de beleza que a Xuxa escondeu desde os anos 90? ________.', pick: 1, optionalArticle: true }
   ];
 
   const WHITE_CARDS = [
@@ -566,7 +590,33 @@
     { pack: 'amizade_toxica', text: 'O olhar de puro desespero de {JOGADOR} quando o Wi-Fi cai' },
     { pack: 'amizade_toxica', text: 'As mentiras que {JOGADOR} conta pra mãe pra dormir fora de casa' },
     { pack: 'amizade_toxica', text: 'Confiar o segredo mais sujo da sua vida na boca de {JOGADOR}' },
-    { pack: 'amizade_toxica', text: '{JOGADOR} tentando seduzir o garçom pra ganhar batata frita grátis' }
+    { pack: 'amizade_toxica', text: '{JOGADOR} tentando seduzir o garçom pra ganhar batata frita grátis' },
+
+    // ========================================================================
+    // PACOTE 5: HISTÓRIA & FAMOSOS DO BRASIL (FIGURAS BOAS, RUINS E ATUAIS)
+    // ========================================================================
+    { pack: 'historia_famosos', text: 'Dom Pedro I completamente bêbado gritando no meio da rua' },
+    { pack: 'historia_famosos', text: 'Cleópatra tomando banho de leite de cabra vencido' },
+    { pack: 'historia_famosos', text: 'Albert Einstein explicando a relatividade numa mesa de boteco' },
+    { pack: 'historia_famosos', text: 'Napoleão Bonaparte compensando a altura com pura arrogância' },
+    { pack: 'historia_famosos', text: 'Adolf Hitler sendo reprovado na escola de artes pela terceira vez' },
+    { pack: 'historia_famosos', text: 'Genghis Khan deixando um rastro inexplicável de descendentes' },
+    { pack: 'historia_famosos', text: 'Tiradentes sem dente nenhum sorrindo pra foto' },
+    { pack: 'historia_famosos', text: 'Lampião e Maria Bonita fazendo dancinha no TikTok' },
+    { pack: 'historia_famosos', text: 'Santos Dumont tentando explicar por que inventou o avião' },
+    { pack: 'historia_famosos', text: 'Anitta rebolando até o chão no meio de uma reunião séria' },
+    { pack: 'historia_famosos', text: 'Neymar caindo no chão e rolando por 40 metros sem ninguém encostar' },
+    { pack: 'historia_famosos', text: 'Silvio Santos jogando aviãozinho de dinheiro pro auditório desesperado' },
+    { pack: 'historia_famosos', text: 'Faustão interrompendo alguém no auge da história pra soltar "ô loco, meu!"' },
+    { pack: 'historia_famosos', text: 'Pablo Marçal prometendo desbloquear seu mindset quântico por R$ 4.997' },
+    { pack: 'historia_famosos', text: 'Virginia Fonseca divulgando base líquida no meio de um velório' },
+    { pack: 'historia_famosos', text: 'Padre Fábio de Melo dando sermão com cara de galã de novela' },
+    { pack: 'historia_famosos', text: 'Felipe Neto gravando vídeo de 25 minutos indignado com absolutamente tudo' },
+    { pack: 'historia_famosos', text: 'Luciano Huck reformando o seu carro velho e deixando ele pior' },
+    { pack: 'historia_famosos', text: 'Ana Maria Braga conversando com o Louro José às 9 da manhã' },
+    { pack: 'historia_famosos', text: 'Mano Brown olhando sério e decepcionado para as suas escolhas de vida' },
+    { pack: 'historia_famosos', text: 'Xuxa descendo da nave espacial num shopping de Osasco' },
+    { pack: 'historia_famosos', text: 'Gretchen estrelando mais um meme involuntário na internet' }
   ];
 
   // Limpa espaços acidentais e adiciona IDs únicos determinísticos

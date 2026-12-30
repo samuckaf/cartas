@@ -46,7 +46,7 @@
       this.roundDeadline = null;
 
       this.settings = {
-        packs: ['proibidao', 'sexo_vicios', 'caos_absurdos', 'brasil_insalubre', 'amizade_toxica', 'custom'],
+        packs: ['proibidao', 'sexo_vicios', 'caos_absurdos', 'brasil_insalubre', 'amizade_toxica', 'historia_famosos', 'custom'],
         targetScore: 5, // 0 = infinito ("Até cansar")
         roundTimerSec: 0, // 0 = sem tempo, 45, 60, 90
         blankWildcardsPerPlayer: 2, // cartas coringas "Escreva na hora!"

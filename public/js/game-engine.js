@@ -226,8 +226,7 @@
 
     drawWhiteCard() {
       if (this.whiteDeck.length === 0) {
-        this.whiteDeck = shuffleArray(this.whiteDiscard);
-        this.whiteDiscard = [];
+        return null;
       }
       const raw = this.whiteDeck.pop();
       if (!raw) return null;

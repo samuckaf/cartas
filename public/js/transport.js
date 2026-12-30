@@ -305,6 +305,16 @@
           if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
           break;
         }
+        case 'skip_judge': {
+          const res = this.engine.skipCurrentJudge(fromPlayerId);
+          if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
+          break;
+        }
+        case 'kick_player': {
+          const res = this.engine.kickPlayer(fromPlayerId, action.targetPlayerId);
+          if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
+          break;
+        }
         case 'reaction': {
           this.engine.triggerReaction(fromPlayerId, action.subId, action.emoji);
           break;

@@ -1927,6 +1927,10 @@ select {
           <input type="checkbox" id="chk-chaos-bot" />
           <span>🤖 <strong>Tiozão do Caos (Bot)</strong> — joga 1 carta aleatória cega por rodada (humilhação se ele ganhar!)</span>
         </label>
+        <label class="checkbox-row" style="margin-top: 10px;">
+          <input type="checkbox" id="chk-party-mode" />
+          <span>🍻 <strong>Modo Festa / Prenda (+18)</strong> — exibe desafios e goles na tela quando o Bot vence ou no fim da rodada</span>
+        </label>
       </div>
     </div>
 
@@ -2043,6 +2047,7 @@ select {
             <h2 id="winner-name">Jogador</h2>
           </div>
           <div id="winner-combo-preview" class="winner-combo-card"></div>
+          <div id="party-mode-banner" class="badge-red hidden" style="margin-bottom: 12px; display: inline-block; padding: 6px 12px; font-size: 0.84rem;"></div>
           <div class="reaction-bar-center">
             <button type="button" class="rx-btn" data-rx="😂">😂</button>
             <button type="button" class="rx-btn" data-rx="💀">💀</button>
@@ -2063,6 +2068,15 @@ select {
 
           <h3 class="hall-title">📸 Hall da Vergonha da Partida</h3>
           <div id="hall-of-shame-list" class="hall-list"></div>
+
+          <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+            <button type="button" id="btn-share-hall-whatsapp" class="btn btn-secondary" style="flex: 1;">
+              📲 Mandar no WhatsApp
+            </button>
+            <button type="button" id="btn-copy-hall" class="btn btn-outline" style="flex: 1;">
+              📋 Copiar Resumo
+            </button>
+          </div>
 
           <button type="button" id="btn-play-again" class="btn btn-primary btn-lg btn-block">
             🔄 Jogar Outra Partida com a Mesma Sala
@@ -2107,6 +2121,12 @@ select {
         <button type="button" class="icon-btn" data-close-modal="modal-scoreboard">✕</button>
       </div>
       <div id="scoreboard-list" class="scoreboard-list"></div>
+      <div id="host-controls-box" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+        <p class="subtle-hint" style="margin: 0 0 8px;">👑 Controles do Criador da Sala (caso alguém trave):</p>
+        <button type="button" id="btn-host-skip-judge" class="btn btn-outline btn-sm btn-block">
+          ⏭️ Pular Juiz / Avançar para Próxima Rodada
+        </button>
+      </div>
     </div>
   </div>
 
@@ -2289,6 +2309,14 @@ select {
       <button type="button" id="btn-save-custom-card" class="btn btn-primary btn-block">
         + Salvar Carta no Baralho
       </button>
+      <div style="display: flex; gap: 8px; margin-top: 10px;">
+        <button type="button" id="btn-export-custom-cards" class="btn btn-outline btn-sm" style="flex: 1;">
+          📤 Exportar Baralho
+        </button>
+        <button type="button" id="btn-import-custom-cards" class="btn btn-outline btn-sm" style="flex: 1;">
+          📥 Importar Baralho
+        </button>
+      </div>
       <div id="custom-cards-saved-list" class="custom-saved-list"></div>
     </div>
   </div>
@@ -3559,7 +3587,8 @@ select {
         targetScore: 5, // 0 = infinito ("Até cansar")
         roundTimerSec: 0, // 0 = sem tempo, 45, 60, 90
         blankWildcardsPerPlayer: 2, // cartas coringas "Escreva na hora!"
-        chaosBot: false // Bot do Caos ("Tiozão Aleatório") — ativado automaticamente se só houver 2 humanos
+        chaosBot: false, // Bot do Caos ("Tiozão Aleatório") — ativado automaticamente se só houver 2 humanos
+        partyMode: false // Modo Festa / Prenda (+18 Drinking Game)
       };
 
       this.blackDeck = [];
@@ -3588,6 +3617,9 @@ select {
       }
       if (typeof partial.chaosBot === 'boolean') {
         this.settings.chaosBot = partial.chaosBot;
+      }
+      if (typeof partial.partyMode === 'boolean') {
+        this.settings.partyMode = partial.partyMode;
       }
       this.emitState();
     }
@@ -3924,6 +3956,30 @@ select {
       if (this.phase === 'CHOOSING' && this.submissions.length > 0) {
         this.enterJudgingPhase();
       }
+    }
+
+    skipCurrentJudge(requesterId) {
+      const requester = this.players.find((p) => p.id === requesterId);
+      if (!requester || !requester.isHost) {
+        return { ok: false, error: 'Apenas o criador da sala pode pular o Juiz.' };
+      }
+      if (this.phase === 'LOBBY' || this.phase === 'GAME_OVER') {
+        return { ok: false, error: 'Só é possível pular durante uma rodada ativa.' };
+      }
+      this.startNextRound(true);
+      return { ok: true };
+    }
+
+    kickPlayer(requesterId, targetPlayerId) {
+      const requester = this.players.find((p) => p.id === requesterId);
+      if (!requester || !requester.isHost) {
+        return { ok: false, error: 'Apenas o criador da sala pode remover jogadores.' };
+      }
+      if (requesterId === targetPlayerId) {
+        return { ok: false, error: 'Você não pode remover a si mesmo.' };
+      }
+      this.removePlayer(targetPlayerId);
+      return { ok: true };
     }
 
     /**
@@ -4563,6 +4619,16 @@ select {
         }
         case 'force_judging': {
           const res = this.engine.forceStartJudging(fromPlayerId);
+          if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
+          break;
+        }
+        case 'skip_judge': {
+          const res = this.engine.skipCurrentJudge(fromPlayerId);
+          if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
+          break;
+        }
+        case 'kick_player': {
+          const res = this.engine.kickPlayer(fromPlayerId, action.targetPlayerId);
           if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
           break;
         }
@@ -5434,11 +5500,13 @@ select {
     $('sel-round-timer').value = String(pub.settings.roundTimerSec);
     $('sel-wildcards').value = String(pub.settings.blankWildcardsPerPlayer);
     $('chk-chaos-bot').checked = Boolean(pub.settings.chaosBot);
+    $('chk-party-mode').checked = Boolean(pub.settings.partyMode);
 
     $('sel-target-score').disabled = !isHost;
     $('sel-round-timer').disabled = !isHost;
     $('sel-wildcards').disabled = !isHost;
     $('chk-chaos-bot').disabled = !isHost;
+    $('chk-party-mode').disabled = !isHost;
 
     if (isHost) {
       $('btn-start-match').classList.remove('hidden');
@@ -5839,6 +5907,20 @@ select {
       ).replace(/<strong>/g, '<span class="ans-highlight">').replace(/<\/strong>/g, '</span>');
     }
 
+    const partyBanner = $('party-mode-banner');
+    if (pub.settings.partyMode && win) {
+      const dares = [
+        '🍻 Modo Festa: Todos os perdedores da rodada tomam 1 gole!',
+        '🔥 Modo Festa: O último lugar do placar paga uma prenda ou toma 2 goles!',
+        '😈 Modo Festa: Quem riu primeiro durante a leitura toma 1 gole!'
+      ];
+      partyBanner.textContent = win.isBot
+        ? '🤖 HUMILHAÇÃO! O Tiozão do Caos venceu — A MESA INTEIRA toma 2 goles!'
+        : dares[pub.roundNumber % dares.length];
+      partyBanner.classList.remove('hidden');
+    } else {
+      partyBanner.classList.add('hidden');
+    }
     const canAdvance = transport.isHost || isJudge;
     if (canAdvance) {
       $('game-action-bar').classList.remove('hidden');
@@ -6267,7 +6349,8 @@ select {
         targetScore: Number($('sel-target-score').value),
         roundTimerSec: Number($('sel-round-timer').value),
         blankWildcardsPerPlayer: Number($('sel-wildcards').value),
-        chaosBot: $('chk-chaos-bot').checked
+        chaosBot: $('chk-chaos-bot').checked,
+        partyMode: $('chk-party-mode').checked
       });
     };
 
@@ -6275,6 +6358,7 @@ select {
     $('sel-round-timer').addEventListener('change', syncLobbyDropdowns);
     $('sel-wildcards').addEventListener('change', syncLobbyDropdowns);
     $('chk-chaos-bot').addEventListener('change', syncLobbyDropdowns);
+    $('chk-party-mode').addEventListener('change', syncLobbyDropdowns);
 
     $('btn-copy-url').addEventListener('click', () => {
       const txt = $('lobby-join-url').textContent;
@@ -6463,7 +6547,7 @@ select {
       transport.engine.startGame();
     });
 
-    // Placar, Som e QR durante a partida
+    // Placar, Controles do Host, Som e QR durante a partida
     $('btn-open-scoreboard').addEventListener('click', () => {
       const pub = state.publicState;
       if (!pub) return;
@@ -6476,12 +6560,59 @@ select {
           (p) => `
           <div class="score-row">
             <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)} ${p.id === pub.judgeId ? '👑' : ''}</span>
-            <span class="pts">${p.score} pts</span>
+            <span style="display:flex; align-items:center; gap:8px;">
+              <span class="pts">${p.score} pts</span>
+              ${
+                transport.isHost && p.id !== transport.playerId && !p.isBot
+                  ? `<button type="button" class="btn-link" data-kick-id="${escapeHtml(p.id)}" title="Remover jogador">✕</button>`
+                  : ''
+              }
+            </span>
           </div>
         `
         )
         .join('');
+      $('host-controls-box').classList.toggle('hidden', !transport.isHost);
       openModal('modal-scoreboard');
+    });
+
+    $('scoreboard-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-kick-id]');
+      if (!btn || !transport.isHost) return;
+      if (confirm('Remover este jogador da sala?')) {
+        transport.sendAction({ actionType: 'kick_player', targetPlayerId: btn.dataset.kickId });
+        closeModal('modal-scoreboard');
+      }
+    });
+
+    $('btn-host-skip-judge').addEventListener('click', () => {
+      if (!transport.isHost) return;
+      transport.sendAction({ actionType: 'skip_judge' });
+      closeModal('modal-scoreboard');
+      showToast('⏭️ Rodada avançada para o próximo F.D.P.!');
+    });
+
+    // Compartilhar Hall da Vergonha
+    const buildHallSummaryText = () => {
+      const pub = state.publicState;
+      if (!pub) return '';
+      const lines = ['🏆 *HALL DA VERGONHA — F.D.P. (+18)*', ''];
+      (pub.hallOfShame || []).forEach((item) => {
+        const sentence = window.formatBlackWithWhiteCards(item.blackCard?.text || '', item.cards || []).replace(
+          /\[\[(.*?)\]\]/g,
+          '*$1*'
+        );
+        lines.push(`• *${item.playerName}*: ${sentence}`);
+      });
+      return lines.join('\n');
+    };
+
+    $('btn-copy-hall')?.addEventListener('click', () => {
+      copyTextSafe(buildHallSummaryText(), 'Hall da Vergonha copiado!');
+    });
+
+    $('btn-share-hall-whatsapp')?.addEventListener('click', () => {
+      window.open(`https://wa.me/?text=${encodeURIComponent(buildHallSummaryText())}`, '_blank');
     });
 
     $('btn-game-qr').addEventListener('click', () => {
@@ -6559,6 +6690,43 @@ select {
       const filtered = loadCustomCards().filter((c) => c.id !== id);
       saveCustomCards(filtered);
       renderSavedCustomCards();
+    });
+
+    $('btn-export-custom-cards')?.addEventListener('click', () => {
+      const list = loadCustomCards();
+      if (list.length === 0) {
+        showToast('Crie pelo menos 1 carta antes de exportar!');
+        return;
+      }
+      copyTextSafe(JSON.stringify(list), 'Baralho customizado copiado! Mande pros amigos importarem.');
+    });
+
+    $('btn-import-custom-cards')?.addEventListener('click', () => {
+      const raw = prompt('Cole aqui o código do baralho exportado pelo seu amigo:');
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw.trim());
+        if (!Array.isArray(parsed)) throw new Error('Formato inválido');
+        const current = loadCustomCards();
+        const merged = [...current];
+        let added = 0;
+        for (const item of parsed) {
+          if (item && typeof item.text === 'string' && (item.type === 'black' || item.type === 'white')) {
+            merged.push({
+              id: 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              type: item.type,
+              text: item.text.slice(0, 160),
+              pick: item.pick || 1
+            });
+            added++;
+          }
+        }
+        saveCustomCards(merged);
+        renderSavedCustomCards();
+        showToast(`✅ ${added} cartas importadas com sucesso!`);
+      } catch (_) {
+        showToast('Código inválido! Confira se copiou tudo certinho.');
+      }
     });
 
     $('btn-open-rules').addEventListener('click', () => openModal('modal-rules'));

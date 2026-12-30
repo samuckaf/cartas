@@ -50,7 +50,8 @@
         targetScore: 5, // 0 = infinito ("Até cansar")
         roundTimerSec: 0, // 0 = sem tempo, 45, 60, 90
         blankWildcardsPerPlayer: 2, // cartas coringas "Escreva na hora!"
-        chaosBot: false // Bot do Caos ("Tiozão Aleatório") — ativado automaticamente se só houver 2 humanos
+        chaosBot: false, // Bot do Caos ("Tiozão Aleatório") — ativado automaticamente se só houver 2 humanos
+        partyMode: false // Modo Festa / Prenda (+18 Drinking Game)
       };
 
       this.blackDeck = [];
@@ -79,6 +80,9 @@
       }
       if (typeof partial.chaosBot === 'boolean') {
         this.settings.chaosBot = partial.chaosBot;
+      }
+      if (typeof partial.partyMode === 'boolean') {
+        this.settings.partyMode = partial.partyMode;
       }
       this.emitState();
     }
@@ -415,6 +419,30 @@
       if (this.phase === 'CHOOSING' && this.submissions.length > 0) {
         this.enterJudgingPhase();
       }
+    }
+
+    skipCurrentJudge(requesterId) {
+      const requester = this.players.find((p) => p.id === requesterId);
+      if (!requester || !requester.isHost) {
+        return { ok: false, error: 'Apenas o criador da sala pode pular o Juiz.' };
+      }
+      if (this.phase === 'LOBBY' || this.phase === 'GAME_OVER') {
+        return { ok: false, error: 'Só é possível pular durante uma rodada ativa.' };
+      }
+      this.startNextRound(true);
+      return { ok: true };
+    }
+
+    kickPlayer(requesterId, targetPlayerId) {
+      const requester = this.players.find((p) => p.id === requesterId);
+      if (!requester || !requester.isHost) {
+        return { ok: false, error: 'Apenas o criador da sala pode remover jogadores.' };
+      }
+      if (requesterId === targetPlayerId) {
+        return { ok: false, error: 'Você não pode remover a si mesmo.' };
+      }
+      this.removePlayer(targetPlayerId);
+      return { ok: true };
     }
 
     /**

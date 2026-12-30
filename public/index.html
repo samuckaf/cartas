@@ -250,6 +250,10 @@
           <input type="checkbox" id="chk-chaos-bot" />
           <span>🤖 <strong>Tiozão do Caos (Bot)</strong> — joga 1 carta aleatória cega por rodada (humilhação se ele ganhar!)</span>
         </label>
+        <label class="checkbox-row" style="margin-top: 10px;">
+          <input type="checkbox" id="chk-party-mode" />
+          <span>🍻 <strong>Modo Festa / Prenda (+18)</strong> — exibe desafios e goles na tela quando o Bot vence ou no fim da rodada</span>
+        </label>
       </div>
     </div>
 
@@ -366,6 +370,7 @@
             <h2 id="winner-name">Jogador</h2>
           </div>
           <div id="winner-combo-preview" class="winner-combo-card"></div>
+          <div id="party-mode-banner" class="badge-red hidden" style="margin-bottom: 12px; display: inline-block; padding: 6px 12px; font-size: 0.84rem;"></div>
           <div class="reaction-bar-center">
             <button type="button" class="rx-btn" data-rx="😂">😂</button>
             <button type="button" class="rx-btn" data-rx="💀">💀</button>
@@ -386,6 +391,15 @@
 
           <h3 class="hall-title">📸 Hall da Vergonha da Partida</h3>
           <div id="hall-of-shame-list" class="hall-list"></div>
+
+          <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+            <button type="button" id="btn-share-hall-whatsapp" class="btn btn-secondary" style="flex: 1;">
+              📲 Mandar no WhatsApp
+            </button>
+            <button type="button" id="btn-copy-hall" class="btn btn-outline" style="flex: 1;">
+              📋 Copiar Resumo
+            </button>
+          </div>
 
           <button type="button" id="btn-play-again" class="btn btn-primary btn-lg btn-block">
             🔄 Jogar Outra Partida com a Mesma Sala
@@ -430,6 +444,12 @@
         <button type="button" class="icon-btn" data-close-modal="modal-scoreboard">✕</button>
       </div>
       <div id="scoreboard-list" class="scoreboard-list"></div>
+      <div id="host-controls-box" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+        <p class="subtle-hint" style="margin: 0 0 8px;">👑 Controles do Criador da Sala (caso alguém trave):</p>
+        <button type="button" id="btn-host-skip-judge" class="btn btn-outline btn-sm btn-block">
+          ⏭️ Pular Juiz / Avançar para Próxima Rodada
+        </button>
+      </div>
     </div>
   </div>
 
@@ -612,6 +632,14 @@
       <button type="button" id="btn-save-custom-card" class="btn btn-primary btn-block">
         + Salvar Carta no Baralho
       </button>
+      <div style="display: flex; gap: 8px; margin-top: 10px;">
+        <button type="button" id="btn-export-custom-cards" class="btn btn-outline btn-sm" style="flex: 1;">
+          📤 Exportar Baralho
+        </button>
+        <button type="button" id="btn-import-custom-cards" class="btn btn-outline btn-sm" style="flex: 1;">
+          📥 Importar Baralho
+        </button>
+      </div>
       <div id="custom-cards-saved-list" class="custom-saved-list"></div>
     </div>
   </div>

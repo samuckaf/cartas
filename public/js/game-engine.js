@@ -693,6 +693,30 @@
   }
 
   /**
+   * Ajusta a primeira letra da carta branca para minúscula quando ela entra no meio
+   * de uma frase (exceto nomes próprios/siglas), deixando a leitura coerente.
+   */
+  function smartCaseForSlot(beforeText, answerText) {
+    if (!answerText) return '';
+    const trimmedBefore = (beforeText || '').trimEnd();
+    const isSentenceStart =
+      !trimmedBefore || /[.!?:"“]$/.test(trimmedBefore);
+    if (isSentenceStart) return answerText;
+
+    // Preserva siglas e nomes próprios conhecidos
+    const firstWord = answerText.split(/\s+/)[0] || '';
+    if (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}/.test(firstWord)) return answerText;
+    const properNouns = /^(Tinder|OnlyFans|Pix|SUS|ENEM|WhatsApp|Tadala|Corote|Havaianas|Shopee|JBL|Detran|Anvisa|Disney|Fantástico|Brasil|Lucas|Samucka|Ana)/i;
+    if (properNouns.test(firstWord)) return answerText;
+
+    // Se começar com letra maiúscula seguida de minúscula, converte só a 1ª letra
+    if (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]/.test(answerText)) {
+      return answerText.charAt(0).toLowerCase() + answerText.slice(1);
+    }
+    return answerText;
+  }
+
+  /**
    * Utilitário para renderizar a frase da carta preta preenchida com as respostas brancas
    */
   function formatBlackWithWhiteCards(blackText, whiteCards) {
@@ -702,11 +726,12 @@
     let idx = 0;
     const hasBlanks = /_{3,}/.test(blackText);
     if (hasBlanks) {
-      let replaced = blackText.replace(/_{3,}/g, () => {
+      let replaced = blackText.replace(/_{3,}/g, (match, offset) => {
         const card = whiteCards[idx++];
         if (!card) return '________';
         const clean = card.text.replace(/\.$/, '');
-        return `[[${clean}]]`;
+        const adjusted = smartCaseForSlot(blackText.slice(0, offset), clean);
+        return `[[${adjusted}]]`;
       });
       while (idx < whiteCards.length) {
         replaced += ` [[${whiteCards[idx++].text}]]`;
@@ -721,4 +746,5 @@
 
   global.FDPGameEngine = FDPGameEngine;
   global.formatBlackWithWhiteCards = formatBlackWithWhiteCards;
+  global.smartCaseForSlot = smartCaseForSlot;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -430,11 +430,14 @@
     let idx = 0;
     const hasBlanks = /_{3,}/.test(blackText);
     if (hasBlanks) {
-      return escapeHtml(blackText).replace(/_{3,}/g, () => {
+      return escapeHtml(blackText).replace(/_{3,}/g, (match, offset) => {
         const c = previewCards[idx++];
         if (c) {
-          const clean = escapeHtml(c.text.replace(/\.$/, ''));
-          return `<span class="filled-answer">${clean}</span>`;
+          const clean = c.text.replace(/\.$/, '');
+          const adjusted = window.smartCaseForSlot
+            ? window.smartCaseForSlot(blackText.slice(0, offset), clean)
+            : clean;
+          return `<span class="filled-answer">${escapeHtml(adjusted)}</span>`;
         }
         return `<span class="blank-slot">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>`;
       });

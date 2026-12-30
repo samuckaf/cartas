@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="102" fill="#09090b"/>
+  <rect x="70" y="54" width="288" height="390" rx="36" transform="rotate(-7 214 249)" fill="#18181b" stroke="#3f3f46" stroke-width="10"/>
+  <rect x="150" y="70" width="292" height="390" rx="36" transform="rotate(6 296 265)" fill="#fafafa" stroke="#18181b" stroke-width="10"/>
+  <rect x="106" y="64" width="300" height="390" rx="36" fill="#09090b" stroke="#ef4444" stroke-width="12"/>
+  <text x="142" y="192" font-family="Arial Black, Impact, sans-serif" font-size="86" font-weight="900" fill="#fafafa">F.D.P.</text>
+  <text x="144" y="232" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#a1a1aa">SEXO &amp; VÍCIOS</text>
+  <rect x="142" y="260" width="224" height="14" rx="7" fill="#ef4444"/>
+  <rect x="142" y="294" width="166" height="14" rx="7" fill="#52525b"/>
+  <rect x="246" y="346" width="132" height="72" rx="20" fill="#ef4444"/>
+  <text x="312" y="395" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="42" font-weight="900" fill="#ffffff">18+</text>
+</svg>

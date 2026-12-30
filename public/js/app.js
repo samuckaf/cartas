@@ -1,0 +1,1597 @@
+/**
+ * Controlador Principal de Interface Mobile — F.D.P. (+18) Offline
+ */
+
+(function () {
+  const AVATARS = ['😈', '🔥', '🍆', '🍑', '💀', '🤡', '🍺', '🍷', '🐍', '🦊', '👽', '🤠', '💋', '💣'];
+  const CUSTOM_CARDS_KEY = 'fdp_custom_cards_v1';
+
+  const state = {
+    avatarIndex: 0,
+    lanAvailable: false,
+    publicState: null,
+    privateState: { hand: [], mySubmission: null },
+    selectedCardIds: [], // instanceIds na ordem escolhida (1ª, 2ª, 3ª)
+    blankTexts: {}, // { [instanceId]: "texto customizado" }
+    pendingWildcardId: null,
+    selectedWinningSubId: null,
+    judgeSwapSelectedIds: new Set(),
+    lastRoundNumber: 0,
+    lastPhase: null,
+    timerInterval: null,
+    wakeLock: null,
+
+    // Modo Passa o Celular (1 aparelho)
+    passPlayersSetup: [
+      { id: 'local_1', name: 'Jogador 1', avatar: '😈' },
+      { id: 'local_2', name: 'Jogador 2', avatar: '🔥' },
+      { id: 'local_3', name: 'Jogador 3', avatar: '🍑' }
+    ],
+    passActiveTurnIndex: 0,
+    passCurrentPlayerId: null,
+    passPrivacyUnlocked: false,
+
+    // P2P QR Scanner
+    activePeerInviteId: null,
+    activeVideoStream: null,
+    scanLoopActive: false,
+
+    // Custom cards editor
+    customCardType: 'white',
+    deferredInstallPrompt: null
+  };
+
+  // ==========================================================================
+  // Helpers DOM & Persistência Local
+  // ==========================================================================
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    const container = $('toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.remove();
+    }, 3200);
+  }
+
+  function copyTextSafe(text, successMsg = 'Copiado!') {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => showToast(successMsg))
+        .catch(() => fallbackCopy(text, successMsg));
+      return;
+    }
+    fallbackCopy(text, successMsg);
+  }
+
+  function fallbackCopy(text, successMsg) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      document.execCommand('copy');
+      ta.remove();
+      showToast(successMsg);
+    } catch (_) {
+      showToast('Copie manualmente: ' + text);
+    }
+  }
+
+  function shareRoomViaWhatsApp() {
+    const url = transport.getShareableJoinUrl();
+    const code = transport.roomCode || '';
+    const msg = `🔥 Entra na nossa sala de F.D.P. (+18)!\n1️⃣ Conecte no mesmo Wi-Fi\n2️⃣ Toque no link para entrar direto na sala (${code}):\n${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  async function shareRoomNative() {
+    const url = transport.getShareableJoinUrl();
+    const code = transport.roomCode || '';
+    const text = `🔥 Entra na nossa sala de F.D.P. (+18)! (Mesmo Wi-Fi — Sala ${code})`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'F.D.P. (+18)', text, url });
+        return;
+      } catch (_) {}
+    }
+    copyTextSafe(url, 'Link copiado! Cole no WhatsApp dos amigos.');
+  }
+
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+    $(screenId)?.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function openModal(id) {
+    $(id)?.classList.remove('hidden');
+  }
+
+  function closeModal(id) {
+    $(id)?.classList.add('hidden');
+  }
+
+  function loadCustomCards() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_CARDS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveCustomCards(list) {
+    localStorage.setItem(CUSTOM_CARDS_KEY, JSON.stringify(list));
+    updateCustomCardsCountUI();
+  }
+
+  function updateCustomCardsCountUI() {
+    const list = loadCustomCards();
+    $('custom-cards-count').textContent = String(list.length);
+  }
+
+  async function requestWakeLock() {
+    if ('wakeLock' in navigator && !state.wakeLock) {
+      try {
+        state.wakeLock = await navigator.wakeLock.request('screen');
+        state.wakeLock.addEventListener('release', () => {
+          state.wakeLock = null;
+        });
+      } catch (_) {}
+    }
+  }
+
+  function getPlayerProfile() {
+    let name = $('input-player-name').value.trim();
+    if (!name) {
+      name = 'Amigo ' + Math.floor(Math.random() * 90 + 10);
+      $('input-player-name').value = name;
+    }
+    localStorage.setItem('fdp_player_name', name);
+    const avatar = AVATARS[state.avatarIndex] || '😈';
+    localStorage.setItem('fdp_player_avatar', avatar);
+    return { name, avatar };
+  }
+
+  // ==========================================================================
+  // Inicialização do Transporte Unificado
+  // ==========================================================================
+  const transport = new window.FDPTransport({
+    onRoomReady: (info) => {
+      requestWakeLock();
+      $('lobby-room-code').textContent = info.roomCode;
+      $('game-room-label').textContent = `SALA ${info.roomCode}`;
+
+      if (info.mode === 'lan') {
+        $('lobby-qr-panel').classList.remove('hidden');
+        $('lobby-p2p-panel').classList.add('hidden');
+        const joinUrl = transport.getShareableJoinUrl();
+        $('lobby-join-url').textContent = joinUrl;
+        $('ingame-qr-url').textContent = joinUrl;
+        $('ingame-qr-svg').classList.remove('hidden');
+        $('btn-ingame-whatsapp')?.classList.remove('hidden');
+        $('btn-ingame-p2p-add').classList.add('hidden');
+        try {
+          const qrSvg = window.OfflineQR.renderQRCodeSVG(joinUrl);
+          $('lobby-qr-svg').innerHTML = qrSvg;
+          $('ingame-qr-svg').innerHTML = qrSvg;
+        } catch (_) {}
+      } else if (info.mode === 'p2p') {
+        $('lobby-qr-panel').classList.add('hidden');
+        $('ingame-qr-svg').classList.add('hidden');
+        $('btn-ingame-whatsapp')?.classList.add('hidden');
+        $('ingame-qr-url').textContent = 'Modo Conexão Direta P2P (Sem PC)';
+        if (info.isHost) {
+          $('lobby-p2p-panel').classList.remove('hidden');
+          $('btn-ingame-p2p-add').classList.remove('hidden');
+        } else {
+          $('lobby-p2p-panel').classList.add('hidden');
+          $('btn-ingame-p2p-add').classList.add('hidden');
+        }
+        closeModal('modal-p2p');
+        stopCameraScanner();
+      } else {
+        // Passa o celular
+        $('lobby-qr-panel').classList.add('hidden');
+        $('lobby-p2p-panel').classList.add('hidden');
+      }
+
+      if (!state.publicState || state.publicState.phase === 'LOBBY') {
+        showScreen('screen-lobby');
+      }
+    },
+
+    onPublicState: (pub) => {
+      const prevPhase = state.lastPhase;
+      const prevRound = state.lastRoundNumber;
+      state.publicState = pub;
+      state.lastPhase = pub.phase;
+      state.lastRoundNumber = pub.roundNumber;
+
+      if (pub.roundNumber !== prevRound) {
+        state.selectedCardIds = [];
+        state.blankTexts = {};
+        state.selectedWinningSubId = null;
+        if (pub.roundNumber > 0) window.SFX.playNewRound();
+
+        if (transport.mode === 'pass') {
+          setupPassAndPlayTurnQueue(pub);
+        }
+      }
+
+      if (pub.phase !== prevPhase) {
+        if (pub.phase === 'ROUND_RESULT' || pub.phase === 'GAME_OVER') {
+          window.SFX.playWinRound();
+        } else if (pub.phase === 'JUDGING' && transport.mode === 'pass') {
+          // Na hora do julgamento no modo Passa o Celular, passa para o F.D.P. da rodada!
+          triggerPassPrivacyScreen(pub.judgeId, pub.judgeName, '👑 Você é o F.D.P. da vez! Hora de virar e julgar!');
+        }
+      }
+
+      if (pub.phase === 'LOBBY') {
+        renderLobby(pub);
+      } else {
+        showScreen('screen-game');
+        if (transport.mode === 'pass' && state.passCurrentPlayerId) {
+          state.privateState = transport.engine.getPrivateStateForPlayer(state.passCurrentPlayerId);
+        }
+        renderGame(pub);
+      }
+    },
+
+    onPrivateState: (priv) => {
+      if (transport.mode === 'pass') return;
+      state.privateState = priv || { hand: [], mySubmission: null };
+      if (state.publicState && state.publicState.phase !== 'LOBBY') {
+        renderGame(state.publicState);
+      }
+    },
+
+    onReaction: (rx) => {
+      window.SFX.playReaction();
+      spawnFloatingReaction(rx.emoji, rx.senderName);
+    },
+
+    onError: (errMsg) => {
+      showToast(errMsg);
+    },
+
+    onConnectionStatus: (st) => {
+      const dot = $('conn-dot');
+      if (!dot) return;
+      dot.className = 'conn-dot ' + (st === 'connected' ? 'online' : 'reconnecting');
+    }
+  });
+
+  // ==========================================================================
+  // Controle de Turnos no Modo "Passa o Celular" (1 Aparelho)
+  // ==========================================================================
+  function setupPassAndPlayTurnQueue(pub) {
+    const nonJudges = pub.players.filter((p) => !p.isBot && !p.isSpectator && p.id !== pub.judgeId);
+    if (nonJudges.length > 0) {
+      const next = nonJudges[0];
+      triggerPassPrivacyScreen(next.id, next.name, 'Sua vez de escolher suas cartas secretas!');
+    }
+  }
+
+  function advancePassAndPlayPlayer(pub) {
+    const nonJudges = pub.players.filter((p) => !p.isBot && !p.isSpectator && p.id !== pub.judgeId);
+    const pending = nonJudges.find((p) => !p.hasSubmitted);
+    if (pending) {
+      triggerPassPrivacyScreen(pending.id, pending.name, 'Sua vez de escolher suas cartas secretas!');
+    }
+  }
+
+  function triggerPassPrivacyScreen(playerId, playerName, roleMsg) {
+    state.passCurrentPlayerId = playerId;
+    state.passPrivacyUnlocked = false;
+    state.selectedCardIds = [];
+    state.blankTexts = {};
+    if (transport.engine) {
+      state.privateState = transport.engine.getPrivateStateForPlayer(playerId);
+    }
+    $('privacy-target-name').textContent = `Passe o celular para ${playerName}`;
+    $('privacy-target-role').textContent = roleMsg;
+    $('pass-privacy-overlay').classList.remove('hidden');
+  }
+
+  function getEffectiveMyPlayerId() {
+    if (transport.mode === 'pass') {
+      return state.passCurrentPlayerId || state.publicState?.judgeId;
+    }
+    return transport.playerId;
+  }
+
+  // ==========================================================================
+  // Renderização do Lobby
+  // ==========================================================================
+  function renderLobby(pub) {
+    showScreen('screen-lobby');
+
+    const humanCount = pub.players.filter((p) => !p.isBot && !p.isSpectator).length;
+    $('lobby-player-count').textContent = String(humanCount);
+
+    const playersHtml = pub.players
+      .map((p) => {
+        let tag = '';
+        if (p.isHost) tag = '👑 Criador';
+        else if (p.isSpectator) tag = '📺 Mesa/TV';
+        else if (!p.connected) tag = '⏳ Tela apagada';
+        else tag = 'Pronto';
+        return `
+          <div class="player-lobby-card ${p.connected ? '' : 'offline'}">
+            <span class="p-ava">${escapeHtml(p.avatar)}</span>
+            <div class="p-info">
+              <div class="p-name">${escapeHtml(p.name)}</div>
+              <div class="p-tag">${tag}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+    $('lobby-players-list').innerHTML = playersHtml;
+
+    // Renderiza pacotes
+    const customList = loadCustomCards();
+    const allPacks = [
+      ...window.FDP_CARDS.CARD_PACKS,
+      ...(customList.length > 0
+        ? [
+            {
+              id: 'custom',
+              name: 'Cartas da Galera',
+              emoji: '✍️',
+              badge: `${customList.length} CRIADAS`,
+              description: 'Suas cartas personalizadas criadas neste celular.'
+            }
+          ]
+        : [])
+    ];
+
+    const enabledSet = new Set(pub.settings.packs);
+    const isHost = transport.isHost;
+
+    $('packs-selector').innerHTML = allPacks
+      .map((pk) => {
+        const checked = enabledSet.has(pk.id);
+        return `
+          <label class="pack-item ${checked ? 'checked' : ''}">
+            <input
+              type="checkbox"
+              data-pack-id="${pk.id}"
+              ${checked ? 'checked' : ''}
+              ${isHost ? '' : 'disabled'}
+            />
+            <div class="pack-meta">
+              <div class="pack-title-line">
+                <span>${pk.emoji} ${escapeHtml(pk.name)}</span>
+                <span class="pack-pill">${escapeHtml(pk.badge)}</span>
+              </div>
+              <p class="pack-desc">${escapeHtml(pk.description)}</p>
+            </div>
+          </label>
+        `;
+      })
+      .join('');
+
+    // Contagem dinâmica de cartas ativas
+    const bCount = window.FDP_CARDS.BLACK_CARDS.filter((c) => enabledSet.has(c.pack)).length;
+    const wCount = window.FDP_CARDS.WHITE_CARDS.filter((c) => enabledSet.has(c.pack)).length;
+    $('deck-counter-badge').textContent = `${bCount + wCount + (enabledSet.has('custom') ? customList.length : 0)} cartas`;
+
+    $('sel-target-score').value = String(pub.settings.targetScore);
+    $('sel-round-timer').value = String(pub.settings.roundTimerSec);
+    $('sel-wildcards').value = String(pub.settings.blankWildcardsPerPlayer);
+    $('chk-chaos-bot').checked = Boolean(pub.settings.chaosBot);
+
+    $('sel-target-score').disabled = !isHost;
+    $('sel-round-timer').disabled = !isHost;
+    $('sel-wildcards').disabled = !isHost;
+    $('chk-chaos-bot').disabled = !isHost;
+
+    if (isHost) {
+      $('btn-start-match').classList.remove('hidden');
+      $('lobby-wait-host-msg').classList.add('hidden');
+      $('btn-start-match').disabled = humanCount < 2;
+      $('btn-start-match').textContent =
+        humanCount < 2
+          ? '⏳ Conecte pelo menos mais 1 amigo...'
+          : `🔥 DISTRIBUIR CARTAS (${humanCount} JOGADORES)`;
+    } else {
+      $('btn-start-match').classList.add('hidden');
+      $('lobby-wait-host-msg').classList.remove('hidden');
+    }
+  }
+
+  // ==========================================================================
+  // Renderização da Partida (Carta Preta, Mão de 10 Cartas, Julgamento, Placar)
+  // ==========================================================================
+  function renderBlackCardTextHtml(blackText, previewCards = []) {
+    if (!blackText) return '';
+    let idx = 0;
+    const hasBlanks = /_{3,}/.test(blackText);
+    if (hasBlanks) {
+      return escapeHtml(blackText).replace(/_{3,}/g, () => {
+        const c = previewCards[idx++];
+        if (c) {
+          const clean = escapeHtml(c.text.replace(/\.$/, ''));
+          return `<span class="filled-answer">${clean}</span>`;
+        }
+        return `<span class="blank-slot">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>`;
+      });
+    }
+    if (previewCards.length > 0) {
+      const ans = previewCards.map((c) => `<span class="filled-answer">${escapeHtml(c.text)}</span>`).join(' + ');
+      return `${escapeHtml(blackText)}<br/><br/>👉 ${ans}`;
+    }
+    return escapeHtml(blackText);
+  }
+
+  function renderGame(pub) {
+    const myId = getEffectiveMyPlayerId();
+    const me = pub.players.find((p) => p.id === myId);
+    const isJudge = pub.judgeId === myId;
+    const isSpectator = Boolean(me?.isSpectator);
+
+    $('my-score-badge').textContent = me ? String(me.score) : '0';
+    $('round-number-label').textContent = `RODADA ${pub.roundNumber}`;
+    $('judge-status-text').innerHTML = isJudge
+      ? `👑 <strong>VOCÊ é o F.D.P. (Juiz)!</strong>`
+      : `👑 F.D.P. da vez: <strong>${escapeHtml(pub.judgeName || '---')}</strong>`;
+
+    // Timer da rodada
+    updateTimerPill(pub.roundDeadline);
+
+    // Carta Preta
+    const bc = pub.currentBlackCard;
+    if (bc) {
+      const pick = bc.pick || 1;
+      $('black-pick-badge').textContent = `ESCOLHA ${pick}`;
+      if (bc.optionalArticle) $('black-article-badge').classList.remove('hidden');
+      else $('black-article-badge').classList.add('hidden');
+
+      if (bc.draw && bc.draw > 0) {
+        $('black-draw-badge').textContent = `COMPRE ${bc.draw}`;
+        $('black-draw-badge').classList.remove('hidden');
+      } else {
+        $('black-draw-badge').classList.add('hidden');
+      }
+
+      // Preview ao vivo das cartas selecionadas na frase preta!
+      let previewCards = [];
+      if (pub.phase === 'CHOOSING' && state.selectedCardIds.length > 0) {
+        previewCards = state.selectedCardIds
+          .map((instId) => {
+            const c = (state.privateState.hand || []).find((x) => x.instanceId === instId);
+            if (!c) return null;
+            return {
+              text: c.isBlank ? state.blankTexts[instId] || '...' : c.text
+            };
+          })
+          .filter(Boolean);
+      }
+      $('black-card-text').innerHTML = renderBlackCardTextHtml(bc.text, previewCards);
+    }
+
+    // Faixa de status dos jogadores na rodada
+    $('players-status-strip').innerHTML = pub.players
+      .filter((p) => !p.isSpectator)
+      .map((p) => {
+        const pIsJudge = p.id === pub.judgeId;
+        const cls = pIsJudge ? 'is-judge' : p.hasSubmitted ? 'done' : '';
+        const icon = pIsJudge ? '👑' : p.hasSubmitted ? '✅' : '⏳';
+        return `<span class="status-pill ${cls}">${icon} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${p.score})</span>`;
+      })
+      .join('');
+
+    // Esconde todas as sub-visões e mostra a da fase atual
+    $('phase-choosing-view').classList.add('hidden');
+    $('phase-judging-view').classList.add('hidden');
+    $('phase-result-view').classList.add('hidden');
+    $('phase-gameover-view').classList.add('hidden');
+    $('game-action-bar').classList.add('hidden');
+
+    if (pub.phase === 'CHOOSING') {
+      renderChoosingPhase(pub, me, isJudge, isSpectator);
+    } else if (pub.phase === 'JUDGING') {
+      renderJudgingPhase(pub, isJudge);
+    } else if (pub.phase === 'ROUND_RESULT') {
+      renderRoundResultPhase(pub, isJudge);
+    } else if (pub.phase === 'GAME_OVER') {
+      renderGameOverPhase(pub);
+    }
+  }
+
+  function renderChoosingPhase(pub, me, isJudge, isSpectator) {
+    $('phase-choosing-view').classList.remove('hidden');
+    const required = pub.currentBlackCard?.pick || 1;
+    const hasSubmitted = Boolean(me?.hasSubmitted);
+
+    if (isSpectator) {
+      $('judge-waiting-box').classList.remove('hidden');
+      $('judge-waiting-box').querySelector('h3').textContent = '📺 Modo Mesa / Telão';
+      $('judge-waiting-box').querySelector('p').textContent =
+        'Os jogadores estão escolhendo as cartas secretas na tela dos seus celulares...';
+      $('btn-open-judge-swap').classList.add('hidden');
+      $('btn-force-judging').classList.add('hidden');
+      $('submitted-waiting-box').classList.add('hidden');
+      $('my-hand-section').classList.add('hidden');
+      return;
+    }
+
+    if (isJudge) {
+      $('judge-waiting-box').classList.remove('hidden');
+      $('judge-waiting-box').querySelector('h3').textContent = 'Você é o F.D.P. desta rodada!';
+      $('judge-waiting-box').querySelector('p').textContent =
+        'Leia a Carta Preta em voz alta! Enquanto eles escolhem, você pode descartar cartas ruins da sua mão.';
+      $('submitted-waiting-box').classList.add('hidden');
+      $('my-hand-section').classList.add('hidden');
+
+      if (me?.swappedThisRound) {
+        $('btn-open-judge-swap').disabled = true;
+        $('btn-open-judge-swap').textContent = '✅ Cartas ruins já trocadas nesta rodada';
+      } else {
+        $('btn-open-judge-swap').disabled = false;
+        $('btn-open-judge-swap').classList.remove('hidden');
+        $('btn-open-judge-swap').textContent = '🗑️ Trocar Cartas Ruins da Minha Mão (Até 5)';
+      }
+
+      if (pub.submissionsCount > 0 && transport.mode !== 'pass') {
+        $('btn-force-judging').classList.remove('hidden');
+      } else {
+        $('btn-force-judging').classList.add('hidden');
+      }
+      return;
+    }
+
+    $('judge-waiting-box').classList.add('hidden');
+
+    if (hasSubmitted) {
+      $('submitted-waiting-box').classList.remove('hidden');
+      $('my-hand-section').classList.add('hidden');
+      const myCards = state.privateState.mySubmission || [];
+      $('my-submitted-preview').innerHTML = myCards
+        .map(
+          (c, i) => `
+          <div class="playing-card white-card" style="min-height: auto; cursor: default;">
+            <div class="w-text">${required > 1 ? `(${i + 1}ª) ` : ''}${escapeHtml(c.text)}</div>
+          </div>
+        `
+        )
+        .join('');
+      return;
+    }
+
+    // Mostra a mão de 10 cartas brancas para escolha
+    $('submitted-waiting-box').classList.add('hidden');
+    $('my-hand-section').classList.remove('hidden');
+
+    $('hand-instruction').textContent =
+      required === 1
+        ? 'Sua Mão Secreta — Toque em 1 carta'
+        : `Sua Mão Secreta — Escolha ${required} cartas NA ORDEM`;
+
+    if (state.selectedCardIds.length > 0) {
+      $('btn-clear-selection').classList.remove('hidden');
+    } else {
+      $('btn-clear-selection').classList.add('hidden');
+    }
+
+    const hand = state.privateState.hand || [];
+    $('hand-cards-grid').innerHTML = hand
+      .map((card) => {
+        const orderIdx = state.selectedCardIds.indexOf(card.instanceId);
+        const isSelected = orderIdx !== -1;
+        const displayTxt =
+          card.isBlank && state.blankTexts[card.instanceId]
+            ? `✍️ "${state.blankTexts[card.instanceId]}"`
+            : card.text;
+
+        return `
+          <button
+            type="button"
+            class="playing-card white-card ${card.isBlank ? 'wildcard' : ''} ${isSelected ? 'selected' : ''}"
+            data-card-inst="${escapeHtml(card.instanceId)}"
+          >
+            ${
+              isSelected
+                ? `<span class="pick-order-badge">${required > 1 ? `${orderIdx + 1}ª` : '✓'}</span>`
+                : ''
+            }
+            <div class="w-text">${escapeHtml(displayTxt)}</div>
+            <div class="w-footer">
+              <span>${card.isBlank ? 'CORINGA' : 'F.D.P.'}</span>
+              <span>18+</span>
+            </div>
+          </button>
+        `;
+      })
+      .join('');
+
+    if (state.selectedCardIds.length === required) {
+      $('game-action-bar').classList.remove('hidden');
+      $('selection-preview-line').textContent =
+        required === 1
+          ? 'Carta pronta para enviar em segredo!'
+          : `${required} cartas selecionadas em ordem!`;
+      $('btn-primary-game-action').textContent = '🔥 JOGAR CARTA(S) NA MESA';
+      $('btn-primary-game-action').onclick = () => confirmSubmitHandCards(pub);
+    }
+  }
+
+  function handleHandCardTap(instanceId) {
+    const pub = state.publicState;
+    if (!pub || pub.phase !== 'CHOOSING') return;
+    const required = pub.currentBlackCard?.pick || 1;
+    const hand = state.privateState.hand || [];
+    const card = hand.find((c) => c.instanceId === instanceId);
+    if (!card) return;
+
+    const existingIdx = state.selectedCardIds.indexOf(instanceId);
+    if (existingIdx !== -1) {
+      state.selectedCardIds.splice(existingIdx, 1);
+      window.SFX.playTap();
+      renderGame(pub);
+      return;
+    }
+
+    // Se for Carta Coringa em branco, abre modal para digitar a frase absurda!
+    if (card.isBlank && !state.blankTexts[instanceId]) {
+      state.pendingWildcardId = instanceId;
+      $('input-wildcard-text').value = '';
+      openModal('modal-wildcard');
+      setTimeout(() => $('input-wildcard-text').focus(), 80);
+      return;
+    }
+
+    if (required === 1) {
+      state.selectedCardIds = [instanceId];
+    } else {
+      if (state.selectedCardIds.length >= required) {
+        state.selectedCardIds.shift();
+      }
+      state.selectedCardIds.push(instanceId);
+    }
+
+    window.SFX.playCardSelect();
+    renderGame(pub);
+  }
+
+  function confirmSubmitHandCards(pub) {
+    const myId = getEffectiveMyPlayerId();
+    window.SFX.playSubmit();
+    transport.sendAction(
+      {
+        actionType: 'submit_cards',
+        instanceIds: state.selectedCardIds.slice(),
+        blankTexts: { ...state.blankTexts }
+      },
+      myId
+    );
+    state.selectedCardIds = [];
+
+    if (transport.mode === 'pass' && transport.engine) {
+      const updatedPub = transport.engine.getPublicState();
+      if (updatedPub.phase === 'CHOOSING') {
+        advancePassAndPlayPlayer(updatedPub);
+      }
+    }
+  }
+
+  // ==========================================================================
+  // Fase de Julgamento (Revelação Anônima + Reações + Escolha do Campeão)
+  // ==========================================================================
+  function formatFullSentenceHtml(blackText, cards) {
+    const formatted = window.formatBlackWithWhiteCards(blackText, cards);
+    return escapeHtml(formatted).replace(/\[\[(.*?)\]\]/g, '<strong>$1</strong>');
+  }
+
+  function renderJudgingPhase(pub, isJudge) {
+    $('phase-judging-view').classList.remove('hidden');
+    const subs = pub.submissions || [];
+    const allRevealed = subs.length > 0 && subs.every((s) => s.revealed);
+
+    if (isJudge) {
+      $('judging-title').textContent = allRevealed
+        ? '👑 Escolha a Melhor (ou Pior) Resposta!'
+        : '👑 Toque nas Cartas para Virar Uma por Uma!';
+      $('judging-subtitle').textContent = allRevealed
+        ? 'Toque na sua favorita e confirme no botão abaixo.'
+        : 'Leia cada resposta em voz alta para a roda enquanto vira.';
+    } else {
+      $('judging-title').textContent = `🔥 ${pub.judgeName} está julgando!`;
+      $('judging-subtitle').textContent = allRevealed
+        ? 'Mande reações para influenciar o F.D.P. da vez!'
+        : 'Olhe na sua tela conforme as cartas são viradas ao vivo.';
+    }
+
+    $('submissions-grid').innerHTML = subs
+      .map((sub) => {
+        if (!sub.revealed) {
+          return `
+            <div
+              class="submission-card face-down ${isJudge ? 'judge-clickable' : ''}"
+              data-reveal-sub="${escapeHtml(sub.subId)}"
+            >
+              <div style="font-size: 1.5rem;">🂠</div>
+              <strong>RESPOSTA ANÔNIMA #${sub.index}</strong>
+              <span style="font-size: 0.78rem;">
+                ${isJudge ? '👆 Toque para virar para todos!' : `Aguardando ${escapeHtml(pub.judgeName)} virar...`}
+              </span>
+            </div>
+          `;
+        }
+
+        const isSelected = state.selectedWinningSubId === sub.subId;
+        const answersHtml = sub.cards
+          .map(
+            (c, idx) =>
+              `<div class="sub-answer-pill">${sub.cards.length > 1 ? `(${idx + 1}ª) ` : ''}${escapeHtml(c.text)}</div>`
+          )
+          .join('');
+
+        return `
+          <div
+            class="submission-card revealed ${isSelected ? 'selected-winner' : ''}"
+            data-pick-sub="${escapeHtml(sub.subId)}"
+            style="${isJudge && allRevealed ? 'cursor: pointer;' : ''}"
+          >
+            <div class="sub-answers-list">${answersHtml}</div>
+            <div class="sub-full-sentence">
+              ${formatFullSentenceHtml(pub.currentBlackCard?.text || '', sub.cards)}
+            </div>
+            <div class="sub-bottom-bar">
+              <span class="sub-number-tag">Resposta #${sub.index}</span>
+              <div class="mini-rx-row">
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="😂">😂</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="💀">💀</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🔥">🔥</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🤮">🤮</button>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    if (isJudge && allRevealed && state.selectedWinningSubId) {
+      $('game-action-bar').classList.remove('hidden');
+      $('selection-preview-line').textContent = 'Tem certeza que essa foi a mais escrota?';
+      $('btn-primary-game-action').textContent = '👑 COROAR ESSA RESPOSTA (+1 PONTO)';
+      $('btn-primary-game-action').onclick = () => {
+        const myId = getEffectiveMyPlayerId();
+        transport.sendAction(
+          {
+            actionType: 'pick_winner',
+            subId: state.selectedWinningSubId
+          },
+          myId
+        );
+      };
+    }
+  }
+
+  function renderRoundResultPhase(pub, isJudge) {
+    $('phase-result-view').classList.remove('hidden');
+    const win = pub.lastWinner;
+    if (win) {
+      $('winner-avatar').textContent = win.playerAvatar || '😈';
+      $('winner-name').textContent = win.isBot
+        ? `${win.playerName} (HUMILHOU VOCÊS!)`
+        : `${win.playerName} levou +1 ponto!`;
+      $('winner-combo-preview').innerHTML = formatFullSentenceHtml(
+        win.blackCard?.text || '',
+        win.cards || []
+      ).replace(/<strong>/g, '<span class="ans-highlight">').replace(/<\/strong>/g, '</span>');
+    }
+
+    const canAdvance = transport.isHost || isJudge;
+    if (canAdvance) {
+      $('game-action-bar').classList.remove('hidden');
+      $('selection-preview-line').textContent = 'Todo mundo já comprou até ter 10 cartas de novo!';
+      $('btn-primary-game-action').textContent = '➡️ PRÓXIMA RODADA';
+      $('btn-primary-game-action').onclick = () => {
+        transport.sendAction({ actionType: 'next_round' }, getEffectiveMyPlayerId());
+      };
+    }
+  }
+
+  function renderGameOverPhase(pub) {
+    $('phase-gameover-view').classList.remove('hidden');
+    const sorted = pub.players
+      .filter((p) => !p.isSpectator)
+      .slice()
+      .sort((a, b) => b.score - a.score);
+
+    const champ = sorted[0];
+    $('champion-title').textContent = champ
+      ? `${champ.avatar} ${champ.name} venceu com ${champ.score} pts!`
+      : 'Fim de Partida!';
+
+    $('final-podium').innerHTML = sorted
+      .map(
+        (p, i) => `
+        <div class="score-row">
+          <span>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '•'} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
+          <span class="pts">${p.score} pts</span>
+        </div>
+      `
+      )
+      .join('');
+
+    $('hall-of-shame-list').innerHTML = (pub.hallOfShame || [])
+      .map(
+        (item) => `
+        <div class="hall-item">
+          <div class="hall-winner-tag">Rodada ${item.roundNumber} · ${escapeHtml(item.playerAvatar)} ${escapeHtml(item.playerName)}</div>
+          <div>${formatFullSentenceHtml(item.blackCard?.text || '', item.cards || [])}</div>
+        </div>
+      `
+      )
+      .join('');
+
+    $('btn-play-again').classList.toggle('hidden', !transport.isHost);
+  }
+
+  // ==========================================================================
+  // Reações Flutuantes e Timer
+  // ==========================================================================
+  function spawnFloatingReaction(emoji, senderName) {
+    const wrap = $('floating-reactions');
+    const el = document.createElement('div');
+    el.className = 'floating-emoji';
+    el.style.left = `${12 + Math.random() * 72}%`;
+    el.textContent = senderName ? `${emoji}` : emoji;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+
+  function updateTimerPill(deadline) {
+    if (state.timerInterval) {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+    }
+    const pill = $('round-timer-pill');
+    if (!deadline || state.publicState?.phase !== 'CHOOSING') {
+      pill.classList.add('hidden');
+      return;
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      pill.textContent = `⏱ ${rem}s`;
+      pill.classList.remove('hidden');
+      if (rem <= 0 && state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    };
+    tick();
+    state.timerInterval = setInterval(tick, 500);
+  }
+
+  // ==========================================================================
+  // Scanner de Câmera para QR Code P2P (com BarcodeDetector Nativo Android/iOS)
+  // ==========================================================================
+  async function startCameraScanner(videoEl, onCodeDetected) {
+    stopCameraScanner();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Câmera indisponível neste modo (use o botão Copiar e Colar Código!).');
+      return;
+    }
+    if (!('BarcodeDetector' in window)) {
+      showToast('Leitor nativo indisponível neste navegador: use Copiar e Colar Código abaixo!');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false
+      });
+      state.activeVideoStream = stream;
+      videoEl.srcObject = stream;
+      videoEl.classList.remove('hidden');
+      await videoEl.play();
+
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      state.scanLoopActive = true;
+
+      const scanFrame = async () => {
+        if (!state.scanLoopActive) return;
+        try {
+          const codes = await detector.detect(videoEl);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            const raw = codes[0].rawValue.trim();
+            if (raw.startsWith('FDP1:')) {
+              stopCameraScanner();
+              window.SFX.playSubmit();
+              onCodeDetected(raw);
+              return;
+            }
+          }
+        } catch (_) {}
+        if (state.scanLoopActive) {
+          requestAnimationFrame(scanFrame);
+        }
+      };
+      requestAnimationFrame(scanFrame);
+    } catch (_) {
+      showToast('Sem permissão de câmera. Use Copiar e Colar o código FDP1:...');
+    }
+  }
+
+  function stopCameraScanner() {
+    state.scanLoopActive = false;
+    if (state.activeVideoStream) {
+      state.activeVideoStream.getTracks().forEach((t) => t.stop());
+      state.activeVideoStream = null;
+    }
+    $('p2p-host-video')?.classList.add('hidden');
+    $('p2p-guest-video')?.classList.add('hidden');
+  }
+
+  // ==========================================================================
+  // Editor de Cartas Customizadas
+  // ==========================================================================
+  function renderSavedCustomCards() {
+    const list = loadCustomCards();
+    const container = $('custom-cards-saved-list');
+    if (list.length === 0) {
+      container.innerHTML = `<p class="subtle-hint" style="text-align:center;">Nenhuma carta criada ainda.</p>`;
+      return;
+    }
+    container.innerHTML = list
+      .slice()
+      .reverse()
+      .map(
+        (c) => `
+        <div class="custom-saved-item ${c.type === 'black' ? 'is-black' : 'is-white'}">
+          <span>${c.type === 'black' ? '⬛ ' : '⬜ '}${escapeHtml(c.text)}</span>
+          <button type="button" class="btn-link" data-del-custom="${escapeHtml(c.id)}">Excluir</button>
+        </div>
+      `
+      )
+      .join('');
+  }
+
+  // ==========================================================================
+  // Eventos & Bindings de UI
+  // ==========================================================================
+  function bindEvents() {
+    // Avatar Strip
+    const savedName = localStorage.getItem('fdp_player_name') || '';
+    const savedAvatar = localStorage.getItem('fdp_player_avatar') || '😈';
+    $('input-player-name').value = savedName;
+    const foundIdx = AVATARS.indexOf(savedAvatar);
+    state.avatarIndex = foundIdx >= 0 ? foundIdx : 0;
+
+    const renderAvatars = () => {
+      $('btn-cycle-avatar').textContent = AVATARS[state.avatarIndex];
+      $('avatar-strip').innerHTML = AVATARS.map(
+        (av, idx) =>
+          `<button type="button" class="avatar-chip ${idx === state.avatarIndex ? 'selected' : ''}" data-ava-idx="${idx}">${av}</button>`
+      ).join('');
+    };
+    renderAvatars();
+
+    $('btn-cycle-avatar').addEventListener('click', () => {
+      state.avatarIndex = (state.avatarIndex + 1) % AVATARS.length;
+      window.SFX.playTap();
+      renderAvatars();
+    });
+
+    $('avatar-strip').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ava-idx]');
+      if (!btn) return;
+      state.avatarIndex = Number(btn.dataset.avaIdx);
+      window.SFX.playTap();
+      renderAvatars();
+    });
+
+    // Modo 1: Criar / Entrar Sala LAN Wi-Fi
+    $('btn-create-lan').addEventListener('click', async () => {
+      window.SFX.playTap();
+      const lanInfo = await transport.detectLanServer();
+      if (!lanInfo) {
+        showToast('Abra INICIAR_JOGO_OFFLINE.bat no PC para criar Sala Wi-Fi 1-QR, ou use o Modo P2P Direto abaixo!');
+        return;
+      }
+      const profile = getPlayerProfile();
+      const isSpectator = $('chk-tv-spectator').checked;
+      transport.startLanHost({
+        name: profile.name,
+        avatar: profile.avatar,
+        isSpectator,
+        customCards: loadCustomCards()
+      });
+    });
+
+    $('btn-join-lan').addEventListener('click', async () => {
+      const code = $('input-join-code').value.trim().toUpperCase();
+      if (code.length < 3) {
+        showToast('Digite o código de 4 letras da sala!');
+        return;
+      }
+      window.SFX.playTap();
+      const profile = getPlayerProfile();
+      const isSpectator = $('chk-tv-spectator').checked;
+      transport.joinLanRoom({
+        roomCode: code,
+        name: profile.name,
+        avatar: profile.avatar,
+        isSpectator
+      });
+    });
+
+    // Modo 2: P2P Direto Só Celulares
+    $('btn-create-p2p').addEventListener('click', () => {
+      window.SFX.playTap();
+      const profile = getPlayerProfile();
+      transport.startP2PHost({
+        name: profile.name,
+        avatar: profile.avatar,
+        customCards: loadCustomCards()
+      });
+    });
+
+    const openHostP2PInviteModal = async () => {
+      try {
+        $('p2p-host-flow').classList.remove('hidden');
+        $('p2p-guest-flow').classList.add('hidden');
+        $('input-p2p-answer-token').value = '';
+        openModal('modal-p2p');
+        const { peerId, offerToken } = await transport.createP2PInviteOffer();
+        state.activePeerInviteId = peerId;
+        $('p2p-offer-qr').innerHTML = window.OfflineQR.renderQRCodeSVG(offerToken);
+        $('btn-copy-p2p-offer').onclick = () => {
+          copyTextSafe(offerToken, 'Código de convite copiado!');
+        };
+      } catch (err) {
+        showToast('Erro ao gerar convite P2P: ' + err.message);
+      }
+    };
+
+    $('btn-p2p-add-friend').addEventListener('click', openHostP2PInviteModal);
+    $('btn-ingame-p2p-add').addEventListener('click', () => {
+      closeModal('modal-room-qr');
+      openHostP2PInviteModal();
+    });
+
+    $('btn-scan-answer-cam').addEventListener('click', () => {
+      startCameraScanner($('p2p-host-video'), async (code) => {
+        $('input-p2p-answer-token').value = code;
+        await finalizeHostP2PAnswer(code);
+      });
+    });
+
+    async function finalizeHostP2PAnswer(rawCode) {
+      try {
+        await transport.completeP2PInviteWithAnswer(state.activePeerInviteId, rawCode);
+        showToast('🎉 Celular conectado na sala!');
+        closeModal('modal-p2p');
+        stopCameraScanner();
+      } catch (err) {
+        showToast(err.message || 'Código de resposta inválido.');
+      }
+    }
+
+    $('btn-confirm-p2p-answer').addEventListener('click', () => {
+      const token = $('input-p2p-answer-token').value.trim();
+      if (!token) return;
+      finalizeHostP2PAnswer(token);
+    });
+
+    $('btn-join-p2p').addEventListener('click', () => {
+      window.SFX.playTap();
+      getPlayerProfile();
+      $('p2p-host-flow').classList.add('hidden');
+      $('p2p-guest-flow').classList.remove('hidden');
+      $('p2p-guest-step1').classList.remove('hidden');
+      $('p2p-guest-step2').classList.add('hidden');
+      $('input-p2p-offer-token').value = '';
+      openModal('modal-p2p');
+    });
+
+    $('btn-scan-offer-cam').addEventListener('click', () => {
+      startCameraScanner($('p2p-guest-video'), async (code) => {
+        $('input-p2p-offer-token').value = code;
+        await processGuestP2POffer(code);
+      });
+    });
+
+    async function processGuestP2POffer(offerToken) {
+      try {
+        const profile = getPlayerProfile();
+        const { answerToken } = await transport.joinP2PWithOfferToken({
+          offerToken,
+          name: profile.name,
+          avatar: profile.avatar
+        });
+        $('p2p-guest-step1').classList.add('hidden');
+        $('p2p-guest-step2').classList.remove('hidden');
+        $('p2p-answer-qr').innerHTML = window.OfflineQR.renderQRCodeSVG(answerToken);
+        $('btn-copy-p2p-answer').onclick = () => {
+          copyTextSafe(answerToken, 'Resposta copiada! Envie para o Host colar.');
+        };
+      } catch (err) {
+        showToast(err.message || 'Convite P2P inválido.');
+      }
+    }
+
+    $('btn-process-p2p-offer').addEventListener('click', () => {
+      const token = $('input-p2p-offer-token').value.trim();
+      if (!token) return;
+      processGuestP2POffer(token);
+    });
+
+    $('btn-close-p2p-modal').addEventListener('click', () => {
+      stopCameraScanner();
+      closeModal('modal-p2p');
+    });
+
+    // Modo 3: Passa o Celular (1 Aparelho)
+    const renderPassSetupChips = () => {
+      $('pass-players-chips').innerHTML = state.passPlayersSetup
+        .map(
+          (pl, idx) => `
+          <span class="player-chip">
+            ${escapeHtml(pl.avatar)} ${escapeHtml(pl.name)}
+            <button type="button" data-del-pass="${idx}">✕</button>
+          </span>
+        `
+        )
+        .join('');
+    };
+
+    $('btn-open-pass-setup').addEventListener('click', () => {
+      const profile = getPlayerProfile();
+      if (state.passPlayersSetup.length > 0 && state.passPlayersSetup[0].name === 'Jogador 1') {
+        state.passPlayersSetup[0].name = profile.name;
+        state.passPlayersSetup[0].avatar = profile.avatar;
+      }
+      renderPassSetupChips();
+      openModal('modal-pass-setup');
+    });
+
+    $('btn-add-pass-player').addEventListener('click', () => {
+      const name = $('input-pass-new-name').value.trim();
+      if (!name) return;
+      const ava = AVATARS[state.passPlayersSetup.length % AVATARS.length];
+      state.passPlayersSetup.push({
+        id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        name,
+        avatar: ava
+      });
+      $('input-pass-new-name').value = '';
+      renderPassSetupChips();
+    });
+
+    $('pass-players-chips').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del-pass]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.delPass);
+      state.passPlayersSetup.splice(idx, 1);
+      renderPassSetupChips();
+    });
+
+    $('btn-start-pass-lobby').addEventListener('click', () => {
+      if (state.passPlayersSetup.length < 2) {
+        showToast('Adicione pelo menos 2 jogadores!');
+        return;
+      }
+      closeModal('modal-pass-setup');
+      transport.startPassAndPlay({
+        playersList: state.passPlayersSetup,
+        customCards: loadCustomCards()
+      });
+    });
+
+    $('btn-unlock-turn').addEventListener('click', () => {
+      window.SFX.playTap();
+      state.passPrivacyUnlocked = true;
+      $('pass-privacy-overlay').classList.add('hidden');
+      if (state.publicState) renderGame(state.publicState);
+    });
+
+    // Configurações do Lobby (Host)
+    $('packs-selector').addEventListener('change', () => {
+      if (!transport.isHost || !transport.engine) return;
+      const checked = Array.from($('packs-selector').querySelectorAll('input[type="checkbox"]:checked')).map(
+        (el) => el.dataset.packId
+      );
+      if (checked.length === 0) {
+        showToast('Mantenha pelo menos 1 baralho selecionado!');
+        renderLobby(state.publicState);
+        return;
+      }
+      transport.engine.updateSettings({ packs: checked });
+    });
+
+    const syncLobbyDropdowns = () => {
+      if (!transport.isHost || !transport.engine) return;
+      transport.engine.updateSettings({
+        targetScore: Number($('sel-target-score').value),
+        roundTimerSec: Number($('sel-round-timer').value),
+        blankWildcardsPerPlayer: Number($('sel-wildcards').value),
+        chaosBot: $('chk-chaos-bot').checked
+      });
+    };
+
+    $('sel-target-score').addEventListener('change', syncLobbyDropdowns);
+    $('sel-round-timer').addEventListener('change', syncLobbyDropdowns);
+    $('sel-wildcards').addEventListener('change', syncLobbyDropdowns);
+    $('chk-chaos-bot').addEventListener('change', syncLobbyDropdowns);
+
+    $('btn-copy-url').addEventListener('click', () => {
+      const txt = $('lobby-join-url').textContent;
+      copyTextSafe(txt, 'Link copiado! Mande pros amigos na mesma rede Wi-Fi.');
+    });
+
+    $('btn-share-whatsapp')?.addEventListener('click', shareRoomViaWhatsApp);
+    $('btn-ingame-whatsapp')?.addEventListener('click', shareRoomViaWhatsApp);
+    $('btn-native-share')?.addEventListener('click', shareRoomNative);
+
+    $('btn-start-match').addEventListener('click', () => {
+      if (!transport.isHost || !transport.engine) return;
+      transport.engine.setCustomCards(loadCustomCards());
+      const res = transport.engine.startGame();
+      if (!res.ok) showToast(res.error);
+    });
+
+    $('btn-leave-lobby').addEventListener('click', () => {
+      transport.cleanupConnections();
+      state.publicState = null;
+      showScreen('screen-home');
+    });
+
+    $('btn-game-leave').addEventListener('click', () => {
+      if (confirm('Sair da partida atual e voltar ao menu inicial?')) {
+        transport.cleanupConnections();
+        state.publicState = null;
+        $('pass-privacy-overlay').classList.add('hidden');
+        showScreen('screen-home');
+      }
+    });
+
+    // Interações de Cartas na Mão
+    $('hand-cards-grid').addEventListener('click', (e) => {
+      const cardBtn = e.target.closest('[data-card-inst]');
+      if (!cardBtn) return;
+      handleHandCardTap(cardBtn.dataset.cardInst);
+    });
+
+    $('btn-clear-selection').addEventListener('click', () => {
+      state.selectedCardIds = [];
+      if (state.publicState) renderGame(state.publicState);
+    });
+
+    // Carta Coringa Modal
+    $('btn-confirm-wildcard').addEventListener('click', () => {
+      const txt = $('input-wildcard-text').value.trim();
+      if (!txt) {
+        showToast('Escreva alguma coisa absurda primeiro!');
+        return;
+      }
+      const instId = state.pendingWildcardId;
+      if (instId) {
+        state.blankTexts[instId] = txt;
+        closeModal('modal-wildcard');
+        handleHandCardTap(instId);
+      }
+    });
+
+    // Troca de Cartas Ruins do Juiz
+    $('btn-open-judge-swap').addEventListener('click', () => {
+      state.judgeSwapSelectedIds.clear();
+      renderJudgeSwapModal();
+      openModal('modal-judge-swap');
+    });
+
+    function renderJudgeSwapModal() {
+      const hand = (state.privateState.hand || []).filter((c) => !c.isBlank);
+      $('judge-swap-grid').innerHTML = hand
+        .map((card) => {
+          const sel = state.judgeSwapSelectedIds.has(card.instanceId);
+          return `
+            <button
+              type="button"
+              class="playing-card white-card ${sel ? 'selected' : ''}"
+              data-swap-inst="${escapeHtml(card.instanceId)}"
+            >
+              ${sel ? `<span class="pick-order-badge">🗑️</span>` : ''}
+              <div class="w-text">${escapeHtml(card.text)}</div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    $('judge-swap-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-swap-inst]');
+      if (!btn) return;
+      const id = btn.dataset.swapInst;
+      if (state.judgeSwapSelectedIds.has(id)) {
+        state.judgeSwapSelectedIds.delete(id);
+      } else {
+        if (state.judgeSwapSelectedIds.size >= 5) {
+          showToast('Máximo de 5 cartas por troca!');
+          return;
+        }
+        state.judgeSwapSelectedIds.add(id);
+      }
+      window.SFX.playTap();
+      renderJudgeSwapModal();
+    });
+
+    $('btn-confirm-judge-swap').addEventListener('click', () => {
+      if (state.judgeSwapSelectedIds.size === 0) {
+        showToast('Selecione pelo menos 1 carta para descartar.');
+        return;
+      }
+      transport.sendAction(
+        {
+          actionType: 'judge_swap',
+          instanceIds: Array.from(state.judgeSwapSelectedIds)
+        },
+        getEffectiveMyPlayerId()
+      );
+      closeModal('modal-judge-swap');
+      showToast('♻️ Cartas descartadas e novas compradas!');
+    });
+
+    $('btn-force-judging').addEventListener('click', () => {
+      transport.sendAction({ actionType: 'force_judging' }, getEffectiveMyPlayerId());
+    });
+
+    // Interações na Mesa de Julgamento (Virar Carta, Reagir, Escolher Vencedora)
+    $('submissions-grid').addEventListener('click', (e) => {
+      const rxBtn = e.target.closest('[data-rx-sub]');
+      if (rxBtn) {
+        e.stopPropagation();
+        transport.sendAction(
+          {
+            actionType: 'reaction',
+            subId: rxBtn.dataset.rxSub,
+            emoji: rxBtn.dataset.rx
+          },
+          getEffectiveMyPlayerId()
+        );
+        return;
+      }
+
+      const pub = state.publicState;
+      if (!pub || pub.phase !== 'JUDGING') return;
+      const myId = getEffectiveMyPlayerId();
+      if (pub.judgeId !== myId) return;
+
+      const revealEl = e.target.closest('[data-reveal-sub]');
+      if (revealEl) {
+        window.SFX.playFlip();
+        transport.sendAction(
+          {
+            actionType: 'reveal_submission',
+            subId: revealEl.dataset.revealSub
+          },
+          myId
+        );
+        return;
+      }
+
+      const pickEl = e.target.closest('[data-pick-sub]');
+      if (pickEl) {
+        const allRevealed = (pub.submissions || []).every((s) => s.revealed);
+        if (!allRevealed) {
+          showToast('Vire todas as respostas na mesa antes de escolher a vencedora!');
+          return;
+        }
+        state.selectedWinningSubId = pickEl.dataset.pickSub;
+        window.SFX.playCardSelect();
+        renderGame(pub);
+      }
+    });
+
+    // Reações na tela de resultado
+    document.querySelector('.reaction-bar-center')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rx]');
+      if (!btn) return;
+      transport.sendAction(
+        {
+          actionType: 'reaction',
+          subId: null,
+          emoji: btn.dataset.rx
+        },
+        getEffectiveMyPlayerId()
+      );
+    });
+
+    $('btn-play-again').addEventListener('click', () => {
+      if (!transport.isHost || !transport.engine) return;
+      transport.engine.startGame();
+    });
+
+    // Placar, Som e QR durante a partida
+    $('btn-open-scoreboard').addEventListener('click', () => {
+      const pub = state.publicState;
+      if (!pub) return;
+      const sorted = pub.players
+        .filter((p) => !p.isSpectator)
+        .slice()
+        .sort((a, b) => b.score - a.score);
+      $('scoreboard-list').innerHTML = sorted
+        .map(
+          (p) => `
+          <div class="score-row">
+            <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)} ${p.id === pub.judgeId ? '👑' : ''}</span>
+            <span class="pts">${p.score} pts</span>
+          </div>
+        `
+        )
+        .join('');
+      openModal('modal-scoreboard');
+    });
+
+    $('btn-game-qr').addEventListener('click', () => {
+      if (transport.mode === 'pass') {
+        showToast('Modo 1 Celular na Roda ativo.');
+        return;
+      }
+      openModal('modal-room-qr');
+    });
+
+    const updateSoundBtns = () => {
+      const icon = window.SFX.enabled ? '🔊' : '🔇';
+      $('btn-toggle-sound-lobby').textContent = icon;
+      $('btn-toggle-sound-game').textContent = icon;
+    };
+    updateSoundBtns();
+    $('btn-toggle-sound-lobby').addEventListener('click', () => {
+      window.SFX.toggle();
+      updateSoundBtns();
+    });
+    $('btn-toggle-sound-game').addEventListener('click', () => {
+      window.SFX.toggle();
+      updateSoundBtns();
+    });
+
+    // Modais: Custom Cards & Regras
+    $('btn-open-custom-cards').addEventListener('click', () => {
+      renderSavedCustomCards();
+      openModal('modal-custom-cards');
+    });
+
+    $('tab-custom-white').addEventListener('click', () => {
+      state.customCardType = 'white';
+      $('tab-custom-white').classList.add('active');
+      $('tab-custom-black').classList.remove('active');
+      $('custom-black-hint').classList.add('hidden');
+      $('input-custom-card-text').placeholder = 'Ex: O histórico de pesquisa do Pedro às 3h da manhã';
+    });
+
+    $('tab-custom-black').addEventListener('click', () => {
+      state.customCardType = 'black';
+      $('tab-custom-black').classList.add('active');
+      $('tab-custom-white').classList.remove('active');
+      $('custom-black-hint').classList.remove('hidden');
+      $('input-custom-card-text').placeholder = 'Ex: O maior segredo da nossa turma envolve ___ e ___.';
+    });
+
+    $('btn-save-custom-card').addEventListener('click', () => {
+      let txt = $('input-custom-card-text').value.trim();
+      if (!txt) return;
+      let pick = 1;
+      if (state.customCardType === 'black') {
+        txt = txt.replace(/_{2,}/g, '________');
+        const matches = txt.match(/________/g);
+        pick = matches ? Math.min(3, matches.length) : 1;
+      }
+      const list = loadCustomCards();
+      list.push({
+        id: 'cust_' + Date.now(),
+        type: state.customCardType,
+        text: txt,
+        pick
+      });
+      saveCustomCards(list);
+      $('input-custom-card-text').value = '';
+      renderSavedCustomCards();
+      window.SFX.playSubmit();
+      showToast('Carta salva no baralho da galera!');
+    });
+
+    $('custom-cards-saved-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del-custom]');
+      if (!btn) return;
+      const id = btn.dataset.delCustom;
+      const filtered = loadCustomCards().filter((c) => c.id !== id);
+      saveCustomCards(filtered);
+      renderSavedCustomCards();
+    });
+
+    $('btn-open-rules').addEventListener('click', () => openModal('modal-rules'));
+
+    // Fechar qualquer modal pelo botão X ou clicando no backdrop
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) {
+          stopCameraScanner();
+          backdrop.classList.add('hidden');
+        }
+      });
+    });
+
+    // Instalação PWA na Tela Inicial do Celular
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredInstallPrompt = e;
+      $('btn-install-pwa').classList.remove('hidden');
+    });
+
+    $('btn-install-pwa').addEventListener('click', async () => {
+      if (!state.deferredInstallPrompt) return;
+      state.deferredInstallPrompt.prompt();
+      await state.deferredInstallPrompt.userChoice;
+      state.deferredInstallPrompt = null;
+      $('btn-install-pwa').classList.add('hidden');
+    });
+  }
+
+  // ==========================================================================
+  // Boot Inicial & Detecção Automática de QR Code (?sala=XXXX)
+  // ==========================================================================
+  async function init() {
+    updateCustomCardsCountUI();
+    bindEvents();
+
+    // Registra Service Worker para cache 100% offline quando em HTTPS ou localhost
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const lanInfo = await transport.detectLanServer();
+    const badge = $('network-badge');
+    const badgeTxt = $('network-badge-text');
+
+    if (lanInfo) {
+      state.lanAvailable = true;
+      badge.className = 'network-badge lan-ready';
+      const ipLabel = lanInfo.ips && lanInfo.ips[0] ? `${lanInfo.ips[0].address}:${lanInfo.port}` : 'Ativo';
+      badgeTxt.textContent = `Servidor Wi-Fi Offline Ativo (${ipLabel})`;
+    } else {
+      badge.className = 'network-badge';
+      badgeTxt.textContent = 'Modo App Offline Ativo (P2P Direto ou 1 Celular)';
+    }
+
+    // Se o amigo acabou de escanear o QR Code da Sala (?sala=XXXX), já preenche o código e destaca!
+    const params = new URLSearchParams(location.search);
+    const roomParam = params.get('sala');
+    if (roomParam) {
+      $('input-join-code').value = roomParam.toUpperCase().slice(0, 4);
+      showToast(`Sala ${roomParam.toUpperCase()} detectada! Escolha seu apelido e toque em "Entrar na Sala".`);
+      $('input-player-name').focus();
+    }
+  }
+
+  init();
+})();

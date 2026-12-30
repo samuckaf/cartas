@@ -1,0 +1,25 @@
+{
+  "name": "F.D.P. (+18) — Foi De Propósito Offline",
+  "short_name": "F.D.P. +18",
+  "description": "Jogo de cartas +18 estilo F.D.P. (Sexo & Outros Vícios) para jogar offline com amigos pelo celular.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

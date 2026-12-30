@@ -1,0 +1,12 @@
+{
+  "name": "fdp-cartas-contra-humanidade-offline",
+  "version": "1.0.0",
+  "description": "Jogo de cartas +18 estilo F.D.P. (Sexo & Outros Vícios) offline para jogar em vários celulares via Wi-Fi/Hotspot local, P2P direto ou Passa o Celular.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

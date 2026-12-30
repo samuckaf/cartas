@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="F.D.P. +18" />
+  <title>F.D.P. (+18) — Foi De Propósito · Offline</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Camada de Reações Flutuantes ao Vivo -->
+  <div id="floating-reactions" class="floating-reactions" aria-hidden="true"></div>
+
+  <!-- Toast de avisos -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ====================================================================
+       TELA 1: HOME / MENU INICIAL
+       ==================================================================== -->
+  <main id="screen-home" class="screen active">
+    <div class="home-shell">
+      <header class="brand-hero">
+        <div class="age-pill">ALERTA HUMOR ÁCIDO · 18+</div>
+        <div class="hero-cards-deco" aria-hidden="true">
+          <div class="mini-card mini-black">F.D.P.</div>
+          <div class="mini-card mini-white">Socar fofo.</div>
+        </div>
+        <h1 class="brand-title">F.D.P.</h1>
+        <p class="brand-subtitle">Foi De Propósito · <span>Sexo &amp; Outros Vícios</span></p>
+        <div id="network-badge" class="network-badge checking">
+          <span class="dot"></span>
+          <span id="network-badge-text">Verificando modo offline...</span>
+        </div>
+      </header>
+
+      <!-- Card de Perfil Rápido (Apelido + Avatar) -->
+      <section class="panel profile-card">
+        <label class="field-label" for="input-player-name">Seu apelido na roda</label>
+        <div class="profile-row">
+          <button type="button" id="btn-cycle-avatar" class="avatar-picker-btn" title="Trocar emoji">😈</button>
+          <input
+            type="text"
+            id="input-player-name"
+            class="text-input"
+            maxlength="18"
+            placeholder="Ex: Samucka"
+            autocomplete="off"
+          />
+        </div>
+        <div id="avatar-strip" class="avatar-strip"></div>
+      </section>
+
+      <!-- Modos de Jogo -->
+      <section class="modes-stack">
+        <!-- MODO PRINCIPAL: Vários Celulares via Wi-Fi / Roteador -->
+        <div class="panel mode-card primary-mode">
+          <div class="mode-header">
+            <span class="mode-tag">RECOMENDADO · VÁRIOS CELULARES</span>
+            <h2>📱 Sala Multi-Celular (Wi-Fi / Roteador)</h2>
+            <p id="lan-mode-desc">
+              Cada amigo joga na tela do seu próprio celular conectado no mesmo Wi-Fi ou Roteador (100% sem internet).
+            </p>
+          </div>
+          <div class="mode-actions">
+            <button type="button" id="btn-create-lan" class="btn btn-primary btn-lg">
+              🔥 Criar Sala com QR Code
+            </button>
+            <div class="join-inline">
+              <input
+                type="text"
+                id="input-join-code"
+                class="text-input code-input"
+                maxlength="4"
+                placeholder="CÓDIGO"
+                autocomplete="off"
+              />
+              <button type="button" id="btn-join-lan" class="btn btn-secondary">
+                Entrar na Sala
+              </button>
+            </div>
+            <label class="checkbox-row" id="tv-mode-row">
+              <input type="checkbox" id="chk-tv-spectator" />
+              <span>📺 Modo Mesa/TV (este aparelho só mostra a mesa, não recebe cartas)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- MODO 2: Conexão Direta P2P Só Celulares (Sem PC!) -->
+        <div class="panel mode-card">
+          <div class="mode-header">
+            <span class="mode-tag">SEM COMPUTADOR · SÓ CELULARES</span>
+            <h2>📡 Conexão Direta Celular-a-Celular (P2P)</h2>
+            <p>
+              Sem PC por perto? Ligue o Roteador Wi-Fi de um celular (mesmo sem 4G) e conecte os amigos via QR Code direto.
+            </p>
+          </div>
+          <div class="mode-actions two-cols">
+            <button type="button" id="btn-create-p2p" class="btn btn-outline">
+              Criar Sala P2P
+            </button>
+            <button type="button" id="btn-join-p2p" class="btn btn-outline">
+              Entrar via QR P2P
+            </button>
+          </div>
+        </div>
+
+        <!-- MODO 3: Passa o Celular (1 Aparelho na Roda) -->
+        <div class="panel mode-card">
+          <div class="mode-header">
+            <span class="mode-tag">1 APARELHO NA RODA · ZERO REDE</span>
+            <h2>🔄 Passa o Celular (Tela de Sigilo)</h2>
+            <p>
+              Joguem em 3 a 15 amigos passando um único celular com bloqueio de privacidade entre as mãos.
+            </p>
+          </div>
+          <div class="mode-actions">
+            <button type="button" id="btn-open-pass-setup" class="btn btn-outline">
+              Configurar Roda em 1 Celular
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ferramentas Extras: Editor de Cartas, Regras, Compartilhar e Instalar PWA -->
+      <footer class="home-footer-actions">
+        <button type="button" id="btn-open-custom-cards" class="btn btn-ghost">
+          ✍️ Criar Cartas (<span id="custom-cards-count">0</span>)
+        </button>
+        <button type="button" id="btn-open-rules" class="btn btn-ghost">
+          📜 Regras F.D.P.
+        </button>
+        <a href="./FDP-18-Portatil.html" download="FDP-18-Portatil.html" id="btn-download-portable" class="btn btn-ghost" style="text-decoration: none;">
+          📤 Baixar p/ WhatsApp
+        </a>
+        <button type="button" id="btn-install-pwa" class="btn btn-ghost hidden">
+          📲 Instalar App
+        </button>
+      </footer>
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       TELA 2: LOBBY DA SALA (CONFIGURAÇÃO + QR CODE + JOGADORES CONECTADOS)
+       ==================================================================== -->
+  <section id="screen-lobby" class="screen">
+    <div class="app-topbar">
+      <button type="button" id="btn-leave-lobby" class="icon-btn" title="Sair da sala">✕</button>
+      <div class="room-pill-wrap">
+        <span class="room-pill-label">SALA</span>
+        <strong id="lobby-room-code" class="room-pill-code">----</strong>
+      </div>
+      <button type="button" id="btn-toggle-sound-lobby" class="icon-btn" title="Som">🔊</button>
+    </div>
+
+    <div class="lobby-scroll">
+      <!-- Painel QR Code para conectar outros celulares -->
+      <div id="lobby-qr-panel" class="panel qr-invite-panel">
+        <div class="qr-box-wrap">
+          <div id="lobby-qr-svg" class="qr-svg-box"></div>
+        </div>
+        <div class="qr-instructions">
+          <h3>Conectar Amigos pelo Celular</h3>
+          <p id="lobby-join-hint">
+            Conectem os celulares no mesmo Wi-Fi/Roteador e apontem a câmera para o QR Code acima!
+          </p>
+          <div class="url-copy-box">
+            <code id="lobby-join-url">Gerando link da rede local...</code>
+            <button type="button" id="btn-copy-url" class="btn btn-sm btn-secondary">Copiar</button>
+          </div>
+          <div style="display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
+            <button type="button" id="btn-share-whatsapp" class="btn btn-sm btn-primary">
+              📲 Enviar Link no WhatsApp
+            </button>
+            <button type="button" id="btn-native-share" class="btn btn-sm btn-outline">
+              🔗 Compartilhar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botão de Pareamento P2P (visível apenas no modo P2P Direto sem PC) -->
+      <div id="lobby-p2p-panel" class="panel qr-invite-panel hidden">
+        <div class="qr-instructions">
+          <h3>📡 Parear Celulares Offline (P2P)</h3>
+          <p>
+            1. Ligue o Roteador Wi-Fi deste celular e peça pros amigos conectarem nele.<br />
+            2. Toque abaixo para gerar o QR Code de cada amigo.
+          </p>
+          <button type="button" id="btn-p2p-add-friend" class="btn btn-primary">
+            + Conectar Novo Celular via QR
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de Amigos Conectados -->
+      <div class="panel">
+        <div class="section-title-row">
+          <h3>Jogadores na Roda (<span id="lobby-player-count">0</span>)</h3>
+          <span class="subtle-hint">Mín. 2 jogadores</span>
+        </div>
+        <div id="lobby-players-list" class="players-grid"></div>
+      </div>
+
+      <!-- Configurações de Pacotes e Regras (Editável pelo Host) -->
+      <div class="panel" id="lobby-settings-panel">
+        <div class="section-title-row">
+          <h3>Baralhos &amp; Expansões (+18)</h3>
+          <span id="deck-counter-badge" class="badge-red">+400 cartas</span>
+        </div>
+        <div id="packs-selector" class="packs-list"></div>
+
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label for="sel-target-score">Meta de Pontos</label>
+            <select id="sel-target-score" class="select-input">
+              <option value="3">3 pontos (Rápida)</option>
+              <option value="5" selected>5 pontos (Oficial F.D.P.)</option>
+              <option value="7">7 pontos (Longa)</option>
+              <option value="10">10 pontos (Maratona)</option>
+              <option value="0">♾️ Infinito (Até cansar)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label for="sel-round-timer">Tempo por Rodada</label>
+            <select id="sel-round-timer" class="select-input">
+              <option value="0" selected>Sem limite</option>
+              <option value="45">45 segundos</option>
+              <option value="60">60 segundos</option>
+              <option value="90">90 segundos</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label for="sel-wildcards">✍️ Cartas Coringa ("Escreva na hora")</label>
+            <select id="sel-wildcards" class="select-input">
+              <option value="0">Nenhuma</option>
+              <option value="1">1 por jogador</option>
+              <option value="2" selected>2 por jogador (Muito Caos!)</option>
+              <option value="3">3 por jogador</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-row" style="margin-top: 12px;">
+          <input type="checkbox" id="chk-chaos-bot" />
+          <span>🤖 <strong>Tiozão do Caos (Bot)</strong> — joga 1 carta aleatória cega por rodada (humilhação se ele ganhar!)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="sticky-bottom-bar">
+      <button type="button" id="btn-start-match" class="btn btn-primary btn-lg btn-block">
+        🔥 DISTRIBUIR CARTAS E COMEÇAR!
+      </button>
+      <p id="lobby-wait-host-msg" class="wait-host-msg hidden">
+        Aguardando o criador da sala iniciar a partida...
+      </p>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       TELA 3: MESA DE JOGO (ESCOLHA, JULGAMENTO, RESULTADO E FIM DE JOGO)
+       ==================================================================== -->
+  <section id="screen-game" class="screen">
+    <!-- Barra Superior da Partida -->
+    <header class="game-topbar">
+      <button type="button" id="btn-game-leave" class="icon-btn" title="Sair">✕</button>
+      <button type="button" id="btn-game-qr" class="room-chip" title="Mostrar QR Code da Sala">
+        <span id="conn-dot" class="conn-dot online"></span>
+        <span id="game-room-label">SALA ----</span>
+        <span class="qr-mini-icon">QR</span>
+      </button>
+      <div class="topbar-right">
+        <span id="round-timer-pill" class="timer-pill hidden">⏱ 60s</span>
+        <button type="button" id="btn-open-scoreboard" class="score-btn">
+          🏆 <span id="my-score-badge">0</span>
+        </button>
+        <button type="button" id="btn-toggle-sound-game" class="icon-btn" title="Som">🔊</button>
+      </div>
+    </header>
+
+    <!-- Status da Rodada & Quem é o F.D.P. da Vez -->
+    <div class="judge-banner" id="judge-banner">
+      <span class="round-tag" id="round-number-label">RODADA 1</span>
+      <span class="judge-text" id="judge-status-text">👑 F.D.P. da vez: <strong>---</strong></span>
+    </div>
+
+    <!-- Área Principal Rolável -->
+    <div class="game-stage" id="game-stage">
+      <!-- CARTA PRETA DA RODADA -->
+      <div class="black-card-stage">
+        <article id="active-black-card" class="playing-card black-card">
+          <div class="card-top-badges">
+            <span id="black-article-badge" class="card-pill-article hidden">Artigo opcional</span>
+            <span id="black-draw-badge" class="card-pill-draw hidden">COMPRE 2</span>
+          </div>
+          <div id="black-card-text" class="card-main-text">
+            Carregando carta preta...
+          </div>
+          <footer class="card-footer">
+            <span class="card-brand">F.D.P. · 18+</span>
+            <span id="black-pick-badge" class="card-pick-pill">ESCOLHA 1</span>
+          </footer>
+        </article>
+      </div>
+
+      <!-- FAIXA DE QUEM JÁ JOGOU NA RODADA -->
+      <div id="players-status-strip" class="players-status-strip"></div>
+
+      <!-- SUB-VISÃO A: ESCOLHENDO CARTAS (MÃO DO JOGADOR OU PAINEL DO JUIZ) -->
+      <div id="phase-choosing-view" class="phase-view">
+        <!-- Visão quando VOCÊ É O F.D.P. (JUIZ) -->
+        <div id="judge-waiting-box" class="panel judge-waiting-panel hidden">
+          <div class="judge-crown-icon">👑</div>
+          <h3>Você é o F.D.P. desta rodada!</h3>
+          <p>
+            Leia a Carta Preta em voz alta para a roda! Seus amigos estão escolhendo as piores cartas nos celulares deles.
+          </p>
+          <div class="judge-actions-stack">
+            <button type="button" id="btn-open-judge-swap" class="btn btn-outline">
+              🗑️ Trocar Cartas Ruins da Minha Mão
+            </button>
+            <button type="button" id="btn-force-judging" class="btn btn-ghost hidden">
+              ⏩ Julgar Agora com Quem Já Enviou
+            </button>
+          </div>
+        </div>
+
+        <!-- Visão quando VOCÊ JÁ ENVIOU SUA RESPOSTA -->
+        <div id="submitted-waiting-box" class="panel submitted-panel hidden">
+          <h3>✅ Resposta enviada em segredo!</h3>
+          <p>Segure o riso enquanto os outros terminam de escolher...</p>
+          <div id="my-submitted-preview" class="submitted-cards-row"></div>
+        </div>
+
+        <!-- Visão da SUA MÃO DE 10 CARTAS BRANCAS -->
+        <div id="my-hand-section" class="hand-section">
+          <div class="hand-header">
+            <h3 id="hand-instruction">Sua Mão Secreta (Escolha 1 carta)</h3>
+            <button type="button" id="btn-clear-selection" class="btn-link hidden">Limpar</button>
+          </div>
+          <div id="hand-cards-grid" class="hand-cards-grid"></div>
+        </div>
+      </div>
+
+      <!-- SUB-VISÃO B: MESA DE JULGAMENTO (CARTAS ANÔNIMAS VIRADAS / REVELADAS) -->
+      <div id="phase-judging-view" class="phase-view hidden">
+        <div class="judging-header">
+          <h3 id="judging-title">🔥 Hora do Julgamento!</h3>
+          <p id="judging-subtitle">O F.D.P. da vez vira uma por uma e escolhe a mais absurda.</p>
+        </div>
+        <div id="submissions-grid" class="submissions-grid"></div>
+      </div>
+
+      <!-- SUB-VISÃO C: VENCEDOR DA RODADA -->
+      <div id="phase-result-view" class="phase-view hidden">
+        <div class="winner-spotlight panel">
+          <div class="winner-badge">🏆 VENCEDOR DA RODADA</div>
+          <div class="winner-identity">
+            <span id="winner-avatar" class="winner-avatar">😈</span>
+            <h2 id="winner-name">Jogador</h2>
+          </div>
+          <div id="winner-combo-preview" class="winner-combo-card"></div>
+          <div class="reaction-bar-center">
+            <button type="button" class="rx-btn" data-rx="😂">😂</button>
+            <button type="button" class="rx-btn" data-rx="💀">💀</button>
+            <button type="button" class="rx-btn" data-rx="🔥">🔥</button>
+            <button type="button" class="rx-btn" data-rx="🤮">🤮</button>
+            <button type="button" class="rx-btn" data-rx="😈">😈</button>
+            <button type="button" class="rx-btn" data-rx="👏">👏</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VISÃO D: FIM DE JOGO + HALL DA VERGONHA -->
+      <div id="phase-gameover-view" class="phase-view hidden">
+        <div class="gameover-card panel">
+          <div class="winner-badge">👑 SUPREMO F.D.P. DA MESA</div>
+          <h2 id="champion-title">Campeão!</h2>
+          <div id="final-podium" class="final-podium"></div>
+
+          <h3 class="hall-title">📸 Hall da Vergonha da Partida</h3>
+          <div id="hall-of-shame-list" class="hall-list"></div>
+
+          <button type="button" id="btn-play-again" class="btn btn-primary btn-lg btn-block">
+            🔄 Jogar Outra Partida com a Mesma Sala
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra Inferior Fixa de Confirmação Contextual -->
+    <div id="game-action-bar" class="sticky-bottom-bar hidden">
+      <div id="selection-preview-line" class="selection-preview-line"></div>
+      <button type="button" id="btn-primary-game-action" class="btn btn-primary btn-lg btn-block">
+        CONFIRMAR JOGADA 🔥
+      </button>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       TELA DE SIGILO (USADA NO MODO "PASSA O CELULAR" EM 1 APARELHO)
+       ==================================================================== -->
+  <div id="pass-privacy-overlay" class="privacy-overlay hidden">
+    <div class="privacy-box">
+      <div class="privacy-icon">🙈</div>
+      <span class="privacy-label">MODO PASSA O CELULAR</span>
+      <h2 id="privacy-target-name">Passe o celular para Fulano</h2>
+      <p id="privacy-target-role">Ninguém mais pode olhar a tela agora!</p>
+      <button type="button" id="btn-unlock-turn" class="btn btn-primary btn-lg btn-block">
+        👁️ SOU EU — REVELAR MINHA TELA
+      </button>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAIS (PLACAR, QR CODE DA SALA, CORINGA, TROCA DO JUIZ, P2P, REGRAS, CUSTOM)
+       ==================================================================== -->
+
+  <!-- Modal: Placar da Roda -->
+  <div id="modal-scoreboard" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🏆 Placar da Roda</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-scoreboard">✕</button>
+      </div>
+      <div id="scoreboard-list" class="scoreboard-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal: QR Code durante a partida (para amigo entrar atrasado ou reconectar) -->
+  <div id="modal-room-qr" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>📱 Conectar Mais Celulares</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-room-qr">✕</button>
+      </div>
+      <div id="ingame-qr-content" class="qr-modal-body">
+        <div id="ingame-qr-svg" class="qr-svg-box"></div>
+        <p id="ingame-qr-url" class="mono-url"></p>
+        <button type="button" id="btn-ingame-whatsapp" class="btn btn-primary btn-block" style="margin-top: 10px;">
+          📲 Mandar Convite no WhatsApp
+        </button>
+        <button type="button" id="btn-ingame-p2p-add" class="btn btn-primary btn-block hidden">
+          + Parear Novo Celular via QR P2P
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Escrever Carta Coringa na Hora -->
+  <div id="modal-wildcard" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>✍️ Carta Coringa (+18)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-wildcard">✕</button>
+      </div>
+      <p class="modal-desc">
+        Escreva qualquer absurdo, piada interna ou nome de alguém da roda para jogar como carta branca!
+      </p>
+      <textarea
+        id="input-wildcard-text"
+        class="textarea-input"
+        rows="3"
+        maxlength="130"
+        placeholder="Ex: O áudio bêbado do Lucas chorando pela ex..."
+      ></textarea>
+      <button type="button" id="btn-confirm-wildcard" class="btn btn-primary btn-lg btn-block">
+        Usar Essa Resposta 😈
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: F.D.P. da Vez Trocar Cartas Ruins -->
+  <div id="modal-judge-swap" class="modal-backdrop hidden">
+    <div class="modal-sheet modal-lg">
+      <div class="modal-header">
+        <h3>🗑️ Descartar Cartas Ruins (Até 5)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-judge-swap">✕</button>
+      </div>
+      <p class="modal-desc">
+        Regra oficial F.D.P.: aproveite que você é o juiz desta rodada para jogar fora até 5 cartas fracas e comprar novas!
+      </p>
+      <div id="judge-swap-grid" class="hand-cards-grid compact"></div>
+      <button type="button" id="btn-confirm-judge-swap" class="btn btn-primary btn-block" style="margin-top: 12px;">
+        Trocar Selecionadas
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Pareamento P2P Direto Só Celulares (QR + Câmera / Código) -->
+  <div id="modal-p2p" class="modal-backdrop hidden">
+    <div class="modal-sheet modal-lg">
+      <div class="modal-header">
+        <h3 id="p2p-modal-title">📡 Conexão Direta Celular-a-Celular</h3>
+        <button type="button" class="icon-btn" id="btn-close-p2p-modal">✕</button>
+      </div>
+
+      <!-- Passo Host: Mostrar QR de Convite e depois ler QR de Resposta -->
+      <div id="p2p-host-flow" class="p2p-flow hidden">
+        <div class="step-badge">PASSO 1 DE 2 — MOSTRE AO SEU AMIGO</div>
+        <div id="p2p-offer-qr" class="qr-svg-box"></div>
+        <div class="p2p-copy-row">
+          <button type="button" id="btn-copy-p2p-offer" class="btn btn-sm btn-secondary">
+            📋 Copiar Código de Convite
+          </button>
+        </div>
+
+        <div class="step-badge" style="margin-top: 14px;">PASSO 2 DE 2 — LEIA OU COLE A RESPOSTA DELE</div>
+        <div class="p2p-scan-controls">
+          <button type="button" id="btn-scan-answer-cam" class="btn btn-outline btn-sm">
+            📷 Ler QR com a Câmera
+          </button>
+        </div>
+        <video id="p2p-host-video" class="qr-video hidden" playsinline muted></video>
+        <div class="join-inline" style="margin-top: 8px;">
+          <input
+            type="text"
+            id="input-p2p-answer-token"
+            class="text-input"
+            placeholder="Ou cole aqui o código FDP1:... do amigo"
+          />
+          <button type="button" id="btn-confirm-p2p-answer" class="btn btn-primary">
+            Conectar
+          </button>
+        </div>
+      </div>
+
+      <!-- Passo Convidado: Ler QR de Convite do Host e Mostrar QR de Resposta -->
+      <div id="p2p-guest-flow" class="p2p-flow hidden">
+        <div id="p2p-guest-step1">
+          <div class="step-badge">PASSO 1 DE 2 — ESCANEIE OU COLE O CONVITE DO HOST</div>
+          <button type="button" id="btn-scan-offer-cam" class="btn btn-secondary btn-block" style="margin-bottom: 8px;">
+            📷 Apontar Câmera pro QR do Host
+          </button>
+          <video id="p2p-guest-video" class="qr-video hidden" playsinline muted></video>
+          <div class="join-inline">
+            <input
+              type="text"
+              id="input-p2p-offer-token"
+              class="text-input"
+              placeholder="Ou cole o código FDP1:... do Host"
+            />
+            <button type="button" id="btn-process-p2p-offer" class="btn btn-primary">
+              Gerar QR
+            </button>
+          </div>
+        </div>
+
+        <div id="p2p-guest-step2" class="hidden">
+          <div class="step-badge">PASSO 2 DE 2 — MOSTRE ESTE QR PARA O HOST!</div>
+          <div id="p2p-answer-qr" class="qr-svg-box"></div>
+          <button type="button" id="btn-copy-p2p-answer" class="btn btn-secondary btn-block" style="margin-top: 8px;">
+            📋 Copiar Minha Resposta (caso prefiram colar)
+          </button>
+          <p class="modal-desc" style="margin-top: 8px; text-align: center;">
+            Assim que o Host ler ou colar este código, você entra na sala automaticamente!
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configurar Jogadores do Modo "Passa o Celular" -->
+  <div id="modal-pass-setup" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🔄 Roda em 1 Celular</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-pass-setup">✕</button>
+      </div>
+      <p class="modal-desc">Adicione os amigos que estão na mesa (mínimo 3, ou 2 + Bot do Caos):</p>
+      <div class="join-inline">
+        <input type="text" id="input-pass-new-name" class="text-input" maxlength="18" placeholder="Nome do amigo..." />
+        <button type="button" id="btn-add-pass-player" class="btn btn-secondary">+ Adicionar</button>
+      </div>
+      <div id="pass-players-chips" class="chips-list"></div>
+      <button type="button" id="btn-start-pass-lobby" class="btn btn-primary btn-lg btn-block" style="margin-top: 14px;">
+        Ir para Baralhos &amp; Começar 🔥
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Criar Cartas Customizadas da Galera -->
+  <div id="modal-custom-cards" class="modal-backdrop hidden">
+    <div class="modal-sheet modal-lg">
+      <div class="modal-header">
+        <h3>✍️ Criar Cartas da Galera</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-custom-cards">✕</button>
+      </div>
+      <p class="modal-desc">
+        Crie cartas pretas ou brancas com piadas internas do seu grupo! Ficam salvas offline neste aparelho.
+      </p>
+      <div class="custom-type-tabs">
+        <button type="button" id="tab-custom-white" class="tab-btn active">Carta Branca (Resposta)</button>
+        <button type="button" id="tab-custom-black" class="tab-btn">Carta Preta (Pergunta)</button>
+      </div>
+      <textarea
+        id="input-custom-card-text"
+        class="textarea-input"
+        rows="2"
+        maxlength="160"
+        placeholder="Ex: O histórico de pesquisa do Pedro às 3h da manhã"
+      ></textarea>
+      <p id="custom-black-hint" class="subtle-hint hidden" style="margin-bottom: 8px;">
+        Dica: Use <code>___</code> (três traços) onde quiser colocar uma lacuna, ou deixe como pergunta direta!
+      </p>
+      <button type="button" id="btn-save-custom-card" class="btn btn-primary btn-block">
+        + Salvar Carta no Baralho
+      </button>
+      <div id="custom-cards-saved-list" class="custom-saved-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Regras Oficiais F.D.P. & Como Conectar Offline -->
+  <div id="modal-rules" class="modal-backdrop hidden">
+    <div class="modal-sheet modal-lg">
+      <div class="modal-header">
+        <h3>📜 Regras F.D.P. &amp; Conexão Offline</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-rules">✕</button>
+      </div>
+      <div class="rules-content">
+        <h4>🔥 Como funciona o jogo?</h4>
+        <ul>
+          <li>Cada jogador começa com <strong>10 Cartas Brancas</strong> na mão.</li>
+          <li>A cada rodada, um jogador é o <strong>F.D.P. da vez (Juiz)</strong> e lê a <strong>Carta Preta</strong> em voz alta.</li>
+          <li>Todos os outros escolhem no próprio celular a carta branca (ou 2/3 cartas, na ordem!) mais absurda, pesada ou engraçada para completar a frase.</li>
+          <li>O sistema embaralha todas as respostas anonimamente. O <strong>F.D.P. da vez</strong> vira uma por uma para todos lerem juntos e escolhe a campeã (+1 ponto!).</li>
+          <li><strong>Artigo opcional:</strong> você pode adaptar "o/a/um/uma" ao ler em voz alta para encaixar melhor na frase.</li>
+          <li><strong>Troca do Juiz:</strong> enquanto você é o F.D.P. da rodada, pode descartar até 5 cartas ruins da sua mão e comprar novas!</li>
+        </ul>
+
+        <h4>📱 Como jogar em vários celulares OFFLINE?</h4>
+        <ul>
+          <li><strong>Jeito 1 — Com um PC/Notebook por perto (1 QR Code, Zero Internet):</strong> Abra o arquivo <code>INICIAR_JOGO_OFFLINE.bat</code> no computador conectado ao Wi-Fi ou ao Roteador do seu celular. Crie a sala e todos escaneiam <strong>1 QR Code</strong> para jogar cada um no seu celular!</li>
+          <li><strong>Jeito 2 — Só Celulares, sem PC (P2P Offline):</strong> Um amigo liga o <em>Roteador Wi-Fi</em> do celular (nem precisa ter 4G/internet!), os outros conectam nesse Wi-Fi e usam o modo <strong>Conexão Direta P2P</strong> via QR Code!</li>
+          <li><strong>Jeito 3 — 1 Celular na Roda:</strong> Use o modo <strong>Passa o Celular</strong> com tela de bloqueio entre cada amigo.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts 100% Locais e Offline -->
+  <script src="./js/cards-data.js"></script>
+  <script src="./js/qrcode-offline.js"></script>
+  <script src="./js/sfx.js"></script>
+  <script src="./js/game-engine.js"></script>
+  <script src="./js/transport.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

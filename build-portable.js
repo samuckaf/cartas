@@ -14,6 +14,7 @@ const css = fs.readFileSync(path.join(pub, 'css', 'styles.css'), 'utf8');
 const scripts = [
   'cards-data.js',
   'qrcode-offline.js',
+  'jsqr.min.js',
   'sfx.js',
   'game-engine.js',
   'transport.js',

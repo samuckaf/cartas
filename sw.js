@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fdp-plus18-offline-v2';
+const CACHE_NAME = 'fdp-plus18-offline-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './css/styles.css',
   './js/cards-data.js',
   './js/qrcode-offline.js',
+  './js/jsqr.min.js',
   './js/sfx.js',
   './js/game-engine.js',
   './js/transport.js',

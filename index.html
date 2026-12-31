@@ -94,6 +94,10 @@
                 Entrar na Sala
               </button>
             </div>
+            <button type="button" id="btn-scan-room-qr" class="btn btn-outline btn-sm">
+              📷 Escanear QR Code da Sala
+            </button>
+            <video id="home-qr-video" class="qr-video hidden" playsinline muted></video>
             <label class="checkbox-row" id="tv-mode-row">
               <input type="checkbox" id="chk-tv-spectator" />
               <span>📺 Modo Mesa/TV (este aparelho só mostra a mesa, não recebe cartas)</span>
@@ -687,9 +691,13 @@
     </div>
   </div>
 
+  <!-- Input oculto de fallback para abrir a câmera/foto em qualquer navegador (iOS Safari, HTTP local, etc.) -->
+  <input type="file" id="qr-file-input" accept="image/*" capture="environment" class="hidden" />
+
   <!-- Scripts 100% Locais e Offline -->
   <script src="./js/cards-data.js"></script>
   <script src="./js/qrcode-offline.js"></script>
+  <script src="./js/jsqr.min.js"></script>
   <script src="./js/sfx.js"></script>
   <script src="./js/game-engine.js"></script>
   <script src="./js/transport.js"></script>

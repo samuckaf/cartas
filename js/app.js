@@ -969,53 +969,115 @@
   }
 
   // ==========================================================================
-  // Scanner de Câmera para QR Code P2P (com BarcodeDetector Nativo Android/iOS)
+  // Scanner de Câmera Universal para QR Code (Funciona no Android, iPhone Safari,
+  // Firefox, Desktop e até em HTTP local via foto de fallback!)
   // ==========================================================================
-  async function startCameraScanner(videoEl, onCodeDetected) {
-    stopCameraScanner();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showToast('Câmera indisponível neste modo (use o botão Copiar e Colar Código!).');
+  function decodeQRFromCanvasOrImage(source, width, height) {
+    if (typeof window.jsQR !== 'function' || !width || !height) return null;
+    const canvas = document.createElement('canvas');
+    const maxDim = 720;
+    const scale = Math.min(1, maxDim / Math.max(width, height));
+    canvas.width = Math.max(1, Math.floor(width * scale));
+    canvas.height = Math.max(1, Math.floor(height * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const result = window.jsQR(imgData.data, imgData.width, imgData.height, {
+      inversionAttempts: 'attemptBoth'
+    });
+    return result && result.data ? result.data.trim() : null;
+  }
+
+  function triggerPhotoQRScanner(onCodeDetected, validatorFn) {
+    const fileInput = $('qr-file-input');
+    if (!fileInput) {
+      showToast('Use o botão Copiar e Colar Código abaixo!');
       return;
     }
-    if (!('BarcodeDetector' in window)) {
-      showToast('Leitor nativo indisponível neste navegador: use Copiar e Colar Código abaixo!');
+    fileInput.value = '';
+    fileInput.onchange = () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        const decoded = decodeQRFromCanvasOrImage(img, img.naturalWidth, img.naturalHeight);
+        if (decoded && validatorFn(decoded)) {
+          window.SFX.playSubmit();
+          onCodeDetected(decoded);
+        } else {
+          showToast('Nenhum QR Code válido encontrado na foto. Tente mais perto e com boa luz!');
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        showToast('Não foi possível ler a imagem. Tente novamente.');
+      };
+      img.src = objUrl;
+    };
+    fileInput.click();
+  }
+
+  async function startCameraScanner(videoEl, onCodeDetected, validatorFn = (raw) => raw.startsWith('FDP1:')) {
+    stopCameraScanner();
+
+    // Se o navegador não liberar vídeo ao vivo (ex: http://192.168.x.x ou file://),
+    // abre automaticamente a câmera nativa de foto e decodifica com jsQR!
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Abrindo câmera nativa para fotografar o QR Code...');
+      triggerPhotoQRScanner(onCodeDetected, validatorFn);
       return;
     }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
+        video: { facingMode: { ideal: 'environment' } },
         audio: false
       });
       state.activeVideoStream = stream;
       videoEl.srcObject = stream;
+      videoEl.setAttribute('playsinline', 'true');
       videoEl.classList.remove('hidden');
       await videoEl.play();
 
-      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      const nativeDetector =
+        'BarcodeDetector' in window ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
       state.scanLoopActive = true;
+      let lastScanTs = 0;
 
-      const scanFrame = async () => {
+      const scanFrame = async (ts) => {
         if (!state.scanLoopActive) return;
-        try {
-          const codes = await detector.detect(videoEl);
-          if (codes && codes.length > 0 && codes[0].rawValue) {
-            const raw = codes[0].rawValue.trim();
-            if (raw.startsWith('FDP1:')) {
+        // Limita a ~8 leituras/seg para não esquentar o celular
+        if (ts - lastScanTs >= 120 && videoEl.readyState >= 2) {
+          lastScanTs = ts;
+          try {
+            let raw = null;
+            if (nativeDetector) {
+              const codes = await nativeDetector.detect(videoEl);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                raw = codes[0].rawValue.trim();
+              }
+            } else {
+              raw = decodeQRFromCanvasOrImage(videoEl, videoEl.videoWidth, videoEl.videoHeight);
+            }
+            if (raw && validatorFn(raw)) {
               stopCameraScanner();
               window.SFX.playSubmit();
               onCodeDetected(raw);
               return;
             }
-          }
-        } catch (_) {}
+          } catch (_) {}
+        }
         if (state.scanLoopActive) {
           requestAnimationFrame(scanFrame);
         }
       };
       requestAnimationFrame(scanFrame);
     } catch (_) {
-      showToast('Sem permissão de câmera. Use Copiar e Colar o código FDP1:...');
+      stopCameraScanner();
+      showToast('Câmera ao vivo bloqueada — abrindo câmera nativa para ler a foto do QR!');
+      triggerPhotoQRScanner(onCodeDetected, validatorFn);
     }
   }
 
@@ -1027,6 +1089,7 @@
     }
     $('p2p-host-video')?.classList.add('hidden');
     $('p2p-guest-video')?.classList.add('hidden');
+    $('home-qr-video')?.classList.add('hidden');
   }
 
   // ==========================================================================
@@ -1170,6 +1233,43 @@
         avatar: profile.avatar,
         isSpectator
       });
+    });
+
+    $('btn-scan-room-qr')?.addEventListener('click', () => {
+      window.SFX.playTap();
+      startCameraScanner(
+        $('home-qr-video'),
+        async (raw) => {
+          let code = '';
+          try {
+            if (raw.includes('?')) {
+              const u = new URL(raw);
+              code = (u.searchParams.get('sala') || '').toUpperCase().trim();
+            } else if (/^[A-Za-z0-9]{3,6}$/.test(raw)) {
+              code = raw.toUpperCase();
+            }
+          } catch (_) {
+            const match = raw.match(/sala=([A-Za-z0-9]+)/i);
+            if (match) code = match[1].toUpperCase();
+          }
+          if (code) {
+            $('input-join-code').value = code;
+            showToast(`Sala ${code} lida! Entrando...`);
+            await applySelectedServerMode();
+            const profile = getPlayerProfile();
+            const isSpectator = $('chk-tv-spectator').checked;
+            transport.joinLanRoom({
+              roomCode: code,
+              name: profile.name,
+              avatar: profile.avatar,
+              isSpectator
+            });
+          } else {
+            showToast('QR Code não é de uma sala deste jogo.');
+          }
+        },
+        (raw) => raw.includes('sala=') || /^[A-Za-z0-9]{3,6}$/.test(raw)
+      );
     });
 
     // Modo 2: P2P Direto Só Celulares

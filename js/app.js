@@ -46,6 +46,19 @@
   // ==========================================================================
   const $ = (id) => document.getElementById(id);
 
+  function ms(name, extraClass = '') {
+    return `<span class="material-symbols-outlined ${extraClass}" aria-hidden="true">${name}</span>`;
+  }
+
+  const LEGACY_RX_MAP = {
+    '😂': 'sentiment_very_satisfied',
+    '💀': 'skull',
+    '🔥': 'local_fire_department',
+    '🤮': 'sick',
+    '😈': 'mood_bad',
+    '👏': 'thumb_up'
+  };
+
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -100,8 +113,8 @@
     const code = transport.roomCode || '';
     const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
     const msg = isOnline
-      ? `🔥 Entra na nossa sala de F.D.P. (+18)!\nToque no link para jogar direto (Sala ${code}):\n${url}`
-      : `🔥 Entra na nossa sala de F.D.P. (+18)!\n1️⃣ Conecte no mesmo Wi-Fi\n2️⃣ Toque no link para entrar direto na sala (${code}):\n${url}`;
+      ? `Entra na nossa sala de F.D.P. (+18)!\nToque no link para jogar direto (Sala ${code}):\n${url}`
+      : `Entra na nossa sala de F.D.P. (+18)!\n1. Conecte no mesmo Wi-Fi\n2. Toque no link para entrar direto na sala (${code}):\n${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
@@ -110,8 +123,8 @@
     const code = transport.roomCode || '';
     const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
     const text = isOnline
-      ? `🔥 Entra na nossa sala de F.D.P. (+18)! (Sala ${code})`
-      : `🔥 Entra na nossa sala de F.D.P. (+18)! (Mesmo Wi-Fi — Sala ${code})`;
+      ? `Entra na nossa sala de F.D.P. (+18)! (Sala ${code})`
+      : `Entra na nossa sala de F.D.P. (+18)! (Mesmo Wi-Fi — Sala ${code})`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'F.D.P. (+18)', text, url });
@@ -261,11 +274,11 @@
           if (pub.settings.votingMode) {
             const firstVoter = pub.players.find((p) => !p.isBot && !p.isSpectator);
             if (firstVoter) {
-              triggerPassPrivacyScreen(firstVoter.id, firstVoter.name, '🗳️ Sua vez de votar na melhor resposta!');
+              triggerPassPrivacyScreen(firstVoter.id, firstVoter.name, 'Sua vez de votar na melhor resposta!');
             }
           } else {
             // Na hora do julgamento no modo Passa o Celular, passa para o F.D.P. da rodada!
-            triggerPassPrivacyScreen(pub.judgeId, pub.judgeName, '👑 Você é o F.D.P. da vez! Hora de virar e julgar!');
+            triggerPassPrivacyScreen(pub.judgeId, pub.judgeName, 'Você é o F.D.P. da vez! Hora de virar e julgar!');
           }
         }
       }
@@ -332,7 +345,7 @@
     const votedSet = new Set(pub.votedPlayerIds || []);
     const pending = pub.players.find((p) => !p.isBot && !p.isSpectator && !votedSet.has(p.id));
     if (pending) {
-      triggerPassPrivacyScreen(pending.id, pending.name, '🗳️ Sua vez de votar na melhor resposta!');
+      triggerPassPrivacyScreen(pending.id, pending.name, 'Sua vez de votar na melhor resposta!');
     }
   }
 
@@ -368,9 +381,9 @@
     const playersHtml = pub.players
       .map((p) => {
         let tag = '';
-        if (p.isHost) tag = '👑 Criador';
-        else if (p.isSpectator) tag = '📺 Mesa/TV';
-        else if (!p.connected) tag = '⏳ Tela apagada';
+        if (p.isHost) tag = `${ms('crown')} Criador`;
+        else if (p.isSpectator) tag = `${ms('tv')} Mesa/TV`;
+        else if (!p.connected) tag = `${ms('hourglass_empty')} Tela apagada`;
         else tag = 'Pronto';
         return `
           <div class="player-lobby-card ${p.connected ? '' : 'offline'}">
@@ -394,7 +407,7 @@
             {
               id: 'custom',
               name: 'Cartas da Galera',
-              emoji: '✍️',
+              icon: 'edit_note',
               badge: `${customList.length} CRIADAS`,
               description: 'Suas cartas personalizadas criadas neste celular.'
             }
@@ -418,7 +431,7 @@
             />
             <div class="pack-meta">
               <div class="pack-title-line">
-                <span>${pk.emoji} ${escapeHtml(pk.name)}</span>
+                <span>${ms(pk.icon || 'style')} ${escapeHtml(pk.name)}</span>
                 <span class="pack-pill">${escapeHtml(pk.badge)}</span>
               </div>
               <p class="pack-desc">${escapeHtml(pk.description)}</p>
@@ -451,10 +464,10 @@
       $('btn-start-match').classList.remove('hidden');
       $('lobby-wait-host-msg').classList.add('hidden');
       $('btn-start-match').disabled = humanCount < 2;
-      $('btn-start-match').textContent =
+      $('btn-start-match').innerHTML =
         humanCount < 2
-          ? '⏳ Conecte pelo menos mais 1 amigo...'
-          : `🔥 DISTRIBUIR CARTAS (${humanCount} JOGADORES)`;
+          ? `${ms('hourglass_empty')} Conecte pelo menos mais 1 amigo...`
+          : `${ms('local_fire_department')} DISTRIBUIR CARTAS (${humanCount} JOGADORES)`;
     } else {
       $('btn-start-match').classList.add('hidden');
       $('lobby-wait-host-msg').classList.remove('hidden');
@@ -483,7 +496,7 @@
     }
     if (previewCards.length > 0) {
       const ans = previewCards.map((c) => `<span class="filled-answer">${escapeHtml(c.text)}</span>`).join(' + ');
-      return `${escapeHtml(blackText)}<br/><br/>👉 ${ans}`;
+      return `${escapeHtml(blackText)}<br/><br/>${ms('arrow_forward')} ${ans}`;
     }
     return escapeHtml(blackText);
   }
@@ -498,10 +511,10 @@
     $('my-score-badge').textContent = me ? String(me.score) : '0';
     $('round-number-label').textContent = `RODADA ${pub.roundNumber}`;
     $('judge-status-text').innerHTML = isVoting
-      ? `🗳️ <strong>Votação da Galera</strong>`
+      ? `${ms('how_to_vote')} <strong>Votação da Galera</strong>`
       : isJudge
-      ? `👑 <strong>VOCÊ é o F.D.P. (Juiz)!</strong>`
-      : `👑 F.D.P. da vez: <strong>${escapeHtml(pub.judgeName || '---')}</strong>`;
+      ? `${ms('crown')} <strong>VOCÊ é o F.D.P. (Juiz)!</strong>`
+      : `${ms('crown')} F.D.P. da vez: <strong>${escapeHtml(pub.judgeName || '---')}</strong>`;
 
     // Timer da rodada
     updateTimerPill(pub.roundDeadline);
@@ -547,8 +560,12 @@
             ? (pub.votedPlayerIds || []).includes(p.id)
             : p.hasSubmitted;
         const cls = pIsJudge ? 'is-judge' : doneStep ? 'done' : '';
-        const icon = pIsJudge ? '👑' : doneStep ? '✅' : '⏳';
-        return `<span class="status-pill ${cls}">${icon} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${p.score})</span>`;
+        const iconHtml = pIsJudge
+          ? ms('crown')
+          : doneStep
+          ? ms('check_circle')
+          : ms('hourglass_empty');
+        return `<span class="status-pill ${cls}">${iconHtml} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${p.score})</span>`;
       })
       .join('');
 
@@ -577,7 +594,7 @@
 
     if (isSpectator) {
       $('judge-waiting-box').classList.remove('hidden');
-      $('judge-waiting-box').querySelector('h3').textContent = '📺 Modo Mesa / Telão';
+      $('judge-waiting-box').querySelector('h3').innerHTML = `${ms('tv')} Modo Mesa / Telão`;
       $('judge-waiting-box').querySelector('p').textContent =
         'Os jogadores estão escolhendo as cartas secretas na tela dos seus celulares...';
       $('btn-open-judge-swap').classList.add('hidden');
@@ -597,11 +614,11 @@
 
       if (me?.swappedThisRound) {
         $('btn-open-judge-swap').disabled = true;
-        $('btn-open-judge-swap').textContent = '✅ Cartas ruins já trocadas nesta rodada';
+        $('btn-open-judge-swap').innerHTML = `${ms('check_circle')} Cartas ruins já trocadas nesta rodada`;
       } else {
         $('btn-open-judge-swap').disabled = false;
         $('btn-open-judge-swap').classList.remove('hidden');
-        $('btn-open-judge-swap').textContent = '🗑️ Trocar Cartas Ruins da Minha Mão (Até 5)';
+        $('btn-open-judge-swap').innerHTML = `${ms('delete_sweep')} Trocar Cartas Ruins da Minha Mão (Até 5)`;
       }
 
       if (pub.submissionsCount > 0 && transport.mode !== 'pass') {
@@ -652,7 +669,7 @@
         const isSelected = orderIdx !== -1;
         const displayTxt =
           card.isBlank && state.blankTexts[card.instanceId]
-            ? `✍️ "${state.blankTexts[card.instanceId]}"`
+            ? `"${state.blankTexts[card.instanceId]}"`
             : card.text;
 
         return `
@@ -663,7 +680,7 @@
           >
             ${
               isSelected
-                ? `<span class="pick-order-badge">${required > 1 ? `${orderIdx + 1}ª` : '✓'}</span>`
+                ? `<span class="pick-order-badge">${required > 1 ? `${orderIdx + 1}ª` : ms('check')}</span>`
                 : ''
             }
             <div class="w-text">${escapeHtml(displayTxt)}</div>
@@ -682,7 +699,7 @@
         required === 1
           ? 'Carta pronta para enviar em segredo!'
           : `${required} cartas selecionadas em ordem!`;
-      $('btn-primary-game-action').textContent = '🔥 JOGAR CARTA(S) NA MESA';
+      $('btn-primary-game-action').innerHTML = `${ms('local_fire_department')} JOGAR CARTA(S) NA MESA`;
       $('btn-primary-game-action').onclick = () => confirmSubmitHandCards(pub);
     }
   }
@@ -763,21 +780,21 @@
     const hasVoted = (pub.votedPlayerIds || []).includes(getEffectiveMyPlayerId());
 
     if (isVoting) {
-      $('judging-title').textContent = hasVoted
-        ? `✅ Voto registrado! (${pub.votesCount || 0} votos)`
-        : '🗳️ Vote na Melhor (ou Pior) Resposta!';
+      $('judging-title').innerHTML = hasVoted
+        ? `${ms('check_circle')} Voto registrado! (${pub.votesCount || 0} votos)`
+        : `${ms('how_to_vote')} Vote na Melhor (ou Pior) Resposta!`;
       $('judging-subtitle').textContent = hasVoted
         ? 'Aguardando os outros amigos votarem... a mais votada ganha o ponto!'
         : 'Toque na sua resposta favorita (não pode votar na sua!).';
     } else if (isJudge) {
-      $('judging-title').textContent = allRevealed
-        ? '👑 Escolha a Melhor (ou Pior) Resposta!'
-        : '👑 Toque nas Cartas para Virar Uma por Uma!';
+      $('judging-title').innerHTML = allRevealed
+        ? `${ms('crown')} Escolha a Melhor (ou Pior) Resposta!`
+        : `${ms('crown')} Toque nas Cartas para Virar Uma por Uma!`;
       $('judging-subtitle').textContent = allRevealed
         ? 'Toque na sua favorita e confirme no botão abaixo.'
         : 'Leia cada resposta em voz alta para a roda enquanto vira.';
     } else {
-      $('judging-title').textContent = `🔥 ${pub.judgeName} está julgando!`;
+      $('judging-title').innerHTML = `${ms('local_fire_department')} ${escapeHtml(pub.judgeName)} está julgando!`;
       $('judging-subtitle').textContent = allRevealed
         ? 'Mande reações para influenciar o F.D.P. da vez!'
         : 'Olhe na sua tela conforme as cartas são viradas ao vivo.';
@@ -791,10 +808,10 @@
               class="submission-card face-down ${isJudge ? 'judge-clickable' : ''}"
               data-reveal-sub="${escapeHtml(sub.subId)}"
             >
-              <div style="font-size: 1.5rem;">🂠</div>
+              <div>${ms('style', 'ms-lg')}</div>
               <strong>RESPOSTA ANÔNIMA #${sub.index}</strong>
               <span style="font-size: 0.78rem;">
-                ${isJudge ? '👆 Toque para virar para todos!' : `Aguardando ${escapeHtml(pub.judgeName)} virar...`}
+                ${isJudge ? `${ms('touch_app')} Toque para virar para todos!` : `Aguardando ${escapeHtml(pub.judgeName)} virar...`}
               </span>
             </div>
           `;
@@ -819,12 +836,12 @@
               ${formatFullSentenceHtml(pub.currentBlackCard?.text || '', sub.cards)}
             </div>
             <div class="sub-bottom-bar">
-              <span class="sub-number-tag">Resposta #${sub.index}${isVoting ? ` · 🗳️ ${sub.voteCount || 0} voto(s)` : ''}</span>
+              <span class="sub-number-tag">Resposta #${sub.index}${isVoting ? ` · ${ms('how_to_vote')} ${sub.voteCount || 0} voto(s)` : ''}</span>
               <div class="mini-rx-row">
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="😂">😂</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="💀">💀</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🔥">🔥</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🤮">🤮</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="sentiment_very_satisfied" title="Rindo">${ms('sentiment_very_satisfied')}</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="skull" title="Morto">${ms('skull')}</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="local_fire_department" title="Fogo">${ms('local_fire_department')}</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="sick" title="Nojo">${ms('sick')}</button>
               </div>
             </div>
           </div>
@@ -835,14 +852,14 @@
     if (isVoting && transport.isHost && (pub.votesCount || 0) > 0) {
       $('game-action-bar').classList.remove('hidden');
       $('selection-preview-line').textContent = `${pub.votesCount} voto(s) registrados até agora`;
-      $('btn-primary-game-action').textContent = '⏹️ ENCERRAR VOTAÇÃO AGORA';
+      $('btn-primary-game-action').innerHTML = `${ms('stop_circle')} ENCERRAR VOTAÇÃO AGORA`;
       $('btn-primary-game-action').onclick = () => {
         transport.sendAction({ actionType: 'finish_voting' }, getEffectiveMyPlayerId());
       };
     } else if (!isVoting && isJudge && allRevealed && state.selectedWinningSubId) {
       $('game-action-bar').classList.remove('hidden');
       $('selection-preview-line').textContent = 'Tem certeza que essa foi a mais escrota?';
-      $('btn-primary-game-action').textContent = '👑 COROAR ESSA RESPOSTA (+1 PONTO)';
+      $('btn-primary-game-action').innerHTML = `${ms('crown')} COROAR ESSA RESPOSTA (+1 PONTO)`;
       $('btn-primary-game-action').onclick = () => {
         const myId = getEffectiveMyPlayerId();
         transport.sendAction(
@@ -873,13 +890,13 @@
     const partyBanner = $('party-mode-banner');
     if (pub.settings.partyMode && win) {
       const dares = [
-        '🍻 Modo Festa: Todos os perdedores da rodada tomam 1 gole!',
-        '🔥 Modo Festa: O último lugar do placar paga uma prenda ou toma 2 goles!',
-        '😈 Modo Festa: Quem riu primeiro durante a leitura toma 1 gole!'
+        'Modo Festa: Todos os perdedores da rodada tomam 1 gole!',
+        'Modo Festa: O último lugar do placar paga uma prenda ou toma 2 goles!',
+        'Modo Festa: Quem riu primeiro durante a leitura toma 1 gole!'
       ];
-      partyBanner.textContent = win.isBot
-        ? '🤖 HUMILHAÇÃO! O Tiozão do Caos venceu — A MESA INTEIRA toma 2 goles!'
-        : dares[pub.roundNumber % dares.length];
+      partyBanner.innerHTML = win.isBot
+        ? `${ms('smart_toy')} HUMILHAÇÃO! O Tiozão do Caos venceu — A MESA INTEIRA toma 2 goles!`
+        : `${ms('sports_bar')} ${dares[pub.roundNumber % dares.length]}`;
       partyBanner.classList.remove('hidden');
     } else {
       partyBanner.classList.add('hidden');
@@ -888,7 +905,7 @@
     if (canAdvance) {
       $('game-action-bar').classList.remove('hidden');
       $('selection-preview-line').textContent = 'Todo mundo já comprou até ter 10 cartas de novo!';
-      $('btn-primary-game-action').textContent = '➡️ PRÓXIMA RODADA';
+      $('btn-primary-game-action').innerHTML = `${ms('arrow_forward')} PRÓXIMA RODADA`;
       $('btn-primary-game-action').onclick = () => {
         transport.sendAction({ actionType: 'next_round' }, getEffectiveMyPlayerId());
       };
@@ -911,7 +928,7 @@
       .map(
         (p, i) => `
         <div class="score-row">
-          <span>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '•'} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
+          <span>${i === 0 ? ms('military_tech', 'ms-fill') : i === 1 ? ms('workspace_premium') : i === 2 ? ms('award_star') : '•'} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
           <span class="pts">${p.score} pts</span>
         </div>
       `
@@ -935,12 +952,13 @@
   // ==========================================================================
   // Reações Flutuantes e Timer
   // ==========================================================================
-  function spawnFloatingReaction(emoji, senderName) {
+  function spawnFloatingReaction(iconOrEmoji, senderName) {
     const wrap = $('floating-reactions');
     const el = document.createElement('div');
     el.className = 'floating-emoji';
     el.style.left = `${12 + Math.random() * 72}%`;
-    el.textContent = senderName ? `${emoji}` : emoji;
+    const iconName = LEGACY_RX_MAP[iconOrEmoji] || iconOrEmoji;
+    el.innerHTML = ms(iconName, 'ms-fill');
     wrap.appendChild(el);
     setTimeout(() => el.remove(), 2200);
   }
@@ -957,7 +975,7 @@
     }
     const tick = () => {
       const rem = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      pill.textContent = `⏱ ${rem}s`;
+      pill.innerHTML = `${ms('timer')} ${rem}s`;
       pill.classList.remove('hidden');
       if (rem <= 0 && state.timerInterval) {
         clearInterval(state.timerInterval);
@@ -1204,7 +1222,7 @@
       window.SFX.playTap();
       const lanInfo = await applySelectedServerMode();
       if (!lanInfo) {
-        showToast('Servidor local não encontrado! Mude para "🌐 Servidor Online" acima.');
+        showToast('Servidor local não encontrado! Mude para "Servidor Online" acima.');
         return;
       }
       const profile = getPlayerProfile();
@@ -1316,7 +1334,7 @@
     async function finalizeHostP2PAnswer(rawCode) {
       try {
         await transport.completeP2PInviteWithAnswer(state.activePeerInviteId, rawCode);
-        showToast('🎉 Celular conectado na sala!');
+        showToast('Celular conectado na sala!');
         closeModal('modal-p2p');
         stopCameraScanner();
       } catch (err) {
@@ -1385,7 +1403,7 @@
           (pl, idx) => `
           <span class="player-chip">
             ${escapeHtml(pl.avatar)} ${escapeHtml(pl.name)}
-            <button type="button" data-del-pass="${idx}">✕</button>
+            <button type="button" data-del-pass="${idx}">${ms('close')}</button>
           </span>
         `
         )
@@ -1562,7 +1580,7 @@
               class="playing-card white-card ${sel ? 'selected' : ''}"
               data-swap-inst="${escapeHtml(card.instanceId)}"
             >
-              ${sel ? `<span class="pick-order-badge">🗑️</span>` : ''}
+              ${sel ? `<span class="pick-order-badge">${ms('delete')}</span>` : ''}
               <div class="w-text">${escapeHtml(card.text)}</div>
             </button>
           `;
@@ -1600,7 +1618,7 @@
         getEffectiveMyPlayerId()
       );
       closeModal('modal-judge-swap');
-      showToast('♻️ Cartas descartadas e novas compradas!');
+      showToast('Cartas descartadas e novas compradas!');
     });
 
     $('btn-force-judging').addEventListener('click', () => {
@@ -1708,12 +1726,12 @@
         .map(
           (p) => `
           <div class="score-row">
-            <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)} ${p.id === pub.judgeId ? '👑' : ''}</span>
+            <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)} ${p.id === pub.judgeId ? ms('crown') : ''}</span>
             <span style="display:flex; align-items:center; gap:8px;">
               <span class="pts">${p.score} pts</span>
               ${
                 transport.isHost && p.id !== transport.playerId && !p.isBot
-                  ? `<button type="button" class="btn-link" data-kick-id="${escapeHtml(p.id)}" title="Remover jogador">✕</button>`
+                  ? `<button type="button" class="btn-link" data-kick-id="${escapeHtml(p.id)}" title="Remover jogador">${ms('close')}</button>`
                   : ''
               }
             </span>
@@ -1745,7 +1763,7 @@
     const buildHallSummaryText = () => {
       const pub = state.publicState;
       if (!pub) return '';
-      const lines = ['🏆 *HALL DA VERGONHA — F.D.P. (+18)*', ''];
+      const lines = ['*HALL DA VERGONHA — F.D.P. (+18)*', ''];
       (pub.hallOfShame || []).forEach((item) => {
         const sentence = window.formatBlackWithWhiteCards(item.blackCard?.text || '', item.cards || []).replace(
           /\[\[(.*?)\]\]/g,
@@ -1773,9 +1791,9 @@
     });
 
     const updateSoundBtns = () => {
-      const icon = window.SFX.enabled ? '🔊' : '🔇';
-      $('btn-toggle-sound-lobby').textContent = icon;
-      $('btn-toggle-sound-game').textContent = icon;
+      const iconHtml = window.SFX.enabled ? ms('volume_up') : ms('volume_off');
+      $('btn-toggle-sound-lobby').innerHTML = iconHtml;
+      $('btn-toggle-sound-game').innerHTML = iconHtml;
     };
     updateSoundBtns();
     $('btn-toggle-sound-lobby').addEventListener('click', () => {
@@ -1872,7 +1890,7 @@
         }
         saveCustomCards(merged);
         renderSavedCustomCards();
-        showToast(`✅ ${added} cartas importadas com sucesso!`);
+        showToast(`${added} cartas importadas com sucesso!`);
       } catch (_) {
         showToast('Código inválido! Confira se copiou tudo certinho.');
       }

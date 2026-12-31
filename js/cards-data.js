@@ -15,7 +15,7 @@
     {
       id: 'proibidao',
       name: 'Proibidão (+18 Pesadão)',
-      emoji: '🔞',
+      icon: 'explicit',
       badge: 'SEM FILTRO',
       defaultEnabled: true,
       description: 'O pacote mais sujo, explícito e sem limites: fetiches extremos, putaria, fluidos e humor negro pesado.'
@@ -23,7 +23,7 @@
     {
       id: 'sexo_vicios',
       name: 'Sexo & Outros Vícios',
-      emoji: '🔥',
+      icon: 'local_fire_department',
       badge: '18+ PESADO',
       defaultEnabled: true,
       description: 'Inspirado na expansão do link: fetiches duvidosos, broxadas históricas, motel barato, seca interminável e vícios.'
@@ -31,7 +31,7 @@
     {
       id: 'caos_absurdos',
       name: 'Caos & Absurdos',
-      emoji: '💀',
+      icon: 'skull',
       badge: 'BASE ÁCIDA',
       defaultEnabled: true,
       description: 'O clássico humor ácido, situações humilhantes, desgraças cotidianas e combinações sem nenhum filtro.'
@@ -39,7 +39,7 @@
     {
       id: 'brasil_insalubre',
       name: 'Brasil Insalubre',
-      emoji: '🍻',
+      icon: 'sports_bar',
       badge: 'PURO SUCO',
       defaultEnabled: true,
       description: 'Rolês errados, churrasco de família, grupo do condomínio, UPA de madrugada, boletos e gambiarras.'
@@ -47,7 +47,7 @@
     {
       id: 'amizade_toxica',
       name: 'Amizade Tóxica',
-      emoji: '😈',
+      icon: 'sentiment_extremely_dissatisfied',
       badge: 'USA NOMES DA SALA',
       defaultEnabled: true,
       description: 'Coloca automaticamente o nome real dos amigos conectados na sala dentro das cartas pretas e brancas!'
@@ -55,7 +55,7 @@
     {
       id: 'historia_famosos',
       name: 'História & Famosos (BR)',
-      emoji: '🎭',
+      icon: 'theater_comedy',
       badge: 'HISTÓRICOS + BR',
       defaultEnabled: true,
       description: 'Figuras históricas (boas e ruins) e celebridades atuais do Brasil em situações absurdas.'

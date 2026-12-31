@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="F.D.P. +18" />
   <title>F.D.P. (+18) — Foi De Propósito · Offline</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0" />
   <style>
 /* ==========================================================================
    F.D.P. (+18) — Mobile-First Brutalist Card Aesthetic
@@ -67,6 +68,44 @@ select {
 
 .hidden {
   display: none !important;
+}
+
+/* Google Material Symbols Outlined */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 1.15em;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  vertical-align: middle;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  flex-shrink: 0;
+}
+
+.material-symbols-outlined.ms-lg {
+  font-size: 2.6rem;
+}
+
+.material-symbols-outlined.ms-xl {
+  font-size: 3.4rem;
+}
+
+.material-symbols-outlined.ms-fill {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.floating-emoji .material-symbols-outlined {
+  font-size: 2.4rem;
+  color: var(--accent-gold);
 }
 
 /* ==========================================================================
@@ -1737,8 +1776,8 @@ select {
 
       <!-- Seletor Direto: Online / Wi-Fi vs Offline -->
       <div class="custom-type-tabs" style="margin-bottom: 4px;">
-        <button type="button" id="btn-switch-online" class="tab-btn active">🌐 Modo Online / Wi-Fi</button>
-        <button type="button" id="btn-switch-offline" class="tab-btn">📴 Modo Offline</button>
+        <button type="button" id="btn-switch-online" class="tab-btn active"><span class="material-symbols-outlined">language</span> Modo Online / Wi-Fi</button>
+        <button type="button" id="btn-switch-offline" class="tab-btn"><span class="material-symbols-outlined">wifi_off</span> Modo Offline</button>
       </div>
 
       <!-- Modos de Jogo -->
@@ -1747,18 +1786,18 @@ select {
         <div id="panel-mode-online" class="panel mode-card primary-mode">
           <div class="mode-header">
             <span class="mode-tag">VÁRIOS CELULARES · MESMO WI-FI OU ONLINE</span>
-            <h2>📱 Sala Multi-Celular</h2>
+            <h2><span class="material-symbols-outlined">smartphone</span> Sala Multi-Celular</h2>
             <p id="lan-mode-desc">
               Escolha <strong>Servidor Online</strong> para jogar cada um no seu 4G/internet, ou <strong>Rede Local</strong> no mesmo Wi-Fi.
             </p>
           </div>
           <div class="mode-actions">
             <select id="sel-online-server" class="select-input" style="margin-bottom: 4px;">
-              <option value="online">🌐 Servidor Online (Qualquer internet / 4G)</option>
-              <option value="local">📶 Rede Local / Wi-Fi (Mesma internet)</option>
+              <option value="online">Servidor Online (Qualquer internet / 4G)</option>
+              <option value="local">Rede Local / Wi-Fi (Mesma internet)</option>
             </select>
             <button type="button" id="btn-create-lan" class="btn btn-primary btn-lg">
-              🔥 Criar Sala com QR Code
+              <span class="material-symbols-outlined">qr_code_2</span> Criar Sala com QR Code
             </button>
             <div class="join-inline">
               <input
@@ -1774,12 +1813,12 @@ select {
               </button>
             </div>
             <button type="button" id="btn-scan-room-qr" class="btn btn-outline btn-sm">
-              📷 Escanear QR Code da Sala
+              <span class="material-symbols-outlined">photo_camera</span> Escanear QR Code da Sala
             </button>
             <video id="home-qr-video" class="qr-video hidden" playsinline muted></video>
             <label class="checkbox-row" id="tv-mode-row">
               <input type="checkbox" id="chk-tv-spectator" />
-              <span>📺 Modo Mesa/TV (este aparelho só mostra a mesa, não recebe cartas)</span>
+              <span><span class="material-symbols-outlined">tv</span> Modo Mesa/TV (este aparelho só mostra a mesa, não recebe cartas)</span>
             </label>
           </div>
         </div>
@@ -1789,7 +1828,7 @@ select {
           <div class="panel mode-card primary-mode">
             <div class="mode-header">
               <span class="mode-tag">1 APARELHO NA RODA · ZERO INTERNET</span>
-              <h2>🔄 Passa o Celular (Tela de Sigilo)</h2>
+              <h2><span class="material-symbols-outlined">swap_horiz</span> Passa o Celular (Tela de Sigilo)</h2>
               <p>
                 Joguem em 2 a 15 amigos passando um único celular com bloqueio de privacidade entre as mãos.
               </p>
@@ -1804,7 +1843,7 @@ select {
           <div class="panel mode-card">
             <div class="mode-header">
               <span class="mode-tag">SEM SERVIDOR · SÓ CELULARES</span>
-              <h2>📡 Conexão Direta Celular-a-Celular (P2P)</h2>
+              <h2><span class="material-symbols-outlined">wifi_tethering</span> Conexão Direta Celular-a-Celular (P2P)</h2>
               <p>
                 Ligue o Roteador Wi-Fi de um celular (mesmo sem 4G) e conecte os amigos via QR Code direto.
               </p>
@@ -1824,14 +1863,14 @@ select {
       <!-- Ferramentas Extras: Editor de Cartas, Regras, Compartilhar e Instalar PWA -->
       <footer class="home-footer-actions">
         <button type="button" id="btn-open-custom-cards" class="btn btn-ghost">
-          ✍️ Criar Cartas (<span id="custom-cards-count">0</span>)
+          <span class="material-symbols-outlined">edit_note</span> Criar Cartas (<span id="custom-cards-count">0</span>)
         </button>
         <button type="button" id="btn-open-rules" class="btn btn-ghost">
-          📜 Regras F.D.P.
+          <span class="material-symbols-outlined">menu_book</span> Regras F.D.P.
         </button>
         
         <button type="button" id="btn-install-pwa" class="btn btn-ghost hidden">
-          📲 Instalar App
+          <span class="material-symbols-outlined">install_mobile</span> Instalar App
         </button>
       </footer>
     </div>
@@ -1842,12 +1881,12 @@ select {
        ==================================================================== -->
   <section id="screen-lobby" class="screen">
     <div class="app-topbar">
-      <button type="button" id="btn-leave-lobby" class="icon-btn" title="Sair da sala">✕</button>
+      <button type="button" id="btn-leave-lobby" class="icon-btn" title="Sair da sala"><span class="material-symbols-outlined">close</span></button>
       <div class="room-pill-wrap">
         <span class="room-pill-label">SALA</span>
         <strong id="lobby-room-code" class="room-pill-code">----</strong>
       </div>
-      <button type="button" id="btn-toggle-sound-lobby" class="icon-btn" title="Som">🔊</button>
+      <button type="button" id="btn-toggle-sound-lobby" class="icon-btn" title="Som"><span class="material-symbols-outlined">volume_up</span></button>
     </div>
 
     <div class="lobby-scroll">
@@ -1867,10 +1906,10 @@ select {
           </div>
           <div style="display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
             <button type="button" id="btn-share-whatsapp" class="btn btn-sm btn-primary">
-              📲 Enviar Link no WhatsApp
+              <span class="material-symbols-outlined">chat</span> Enviar Link no WhatsApp
             </button>
             <button type="button" id="btn-native-share" class="btn btn-sm btn-outline">
-              🔗 Compartilhar
+              <span class="material-symbols-outlined">share</span> Compartilhar
             </button>
           </div>
         </div>
@@ -1879,7 +1918,7 @@ select {
       <!-- Botão de Pareamento P2P (visível apenas no modo P2P Direto sem PC) -->
       <div id="lobby-p2p-panel" class="panel qr-invite-panel hidden">
         <div class="qr-instructions">
-          <h3>📡 Parear Celulares Offline (P2P)</h3>
+          <h3><span class="material-symbols-outlined">wifi_tethering</span> Parear Celulares Offline (P2P)</h3>
           <p>
             1. Ligue o Roteador Wi-Fi deste celular e peça pros amigos conectarem nele.<br />
             2. Toque abaixo para gerar o QR Code de cada amigo.
@@ -1915,7 +1954,7 @@ select {
               <option value="5" selected>5 pontos (Oficial F.D.P.)</option>
               <option value="7">7 pontos (Longa)</option>
               <option value="10">10 pontos (Maratona)</option>
-              <option value="0">♾️ Infinito (Até cansar)</option>
+              <option value="0">Infinito (Até cansar)</option>
             </select>
           </div>
           <div class="setting-item">
@@ -1928,7 +1967,7 @@ select {
             </select>
           </div>
           <div class="setting-item">
-            <label for="sel-wildcards">✍️ Cartas Coringa ("Escreva na hora")</label>
+            <label for="sel-wildcards"><span class="material-symbols-outlined">edit_note</span> Cartas Coringa ("Escreva na hora")</label>
             <select id="sel-wildcards" class="select-input">
               <option value="0">Nenhuma</option>
               <option value="1">1 por jogador</option>
@@ -1940,22 +1979,22 @@ select {
 
         <label class="checkbox-row" style="margin-top: 12px;">
           <input type="checkbox" id="chk-chaos-bot" />
-          <span>🤖 <strong>Tiozão do Caos (Bot)</strong> — joga 1 carta aleatória cega por rodada (humilhação se ele ganhar!)</span>
+          <span><span class="material-symbols-outlined">smart_toy</span> <strong>Tiozão do Caos (Bot)</strong> — joga 1 carta aleatória cega por rodada (humilhação se ele ganhar!)</span>
         </label>
         <label class="checkbox-row" style="margin-top: 10px;">
           <input type="checkbox" id="chk-party-mode" />
-          <span>🍻 <strong>Modo Festa / Prenda (+18)</strong> — exibe desafios e goles na tela quando o Bot vence ou no fim da rodada</span>
+          <span><span class="material-symbols-outlined">sports_bar</span> <strong>Modo Festa / Prenda (+18)</strong> — exibe desafios e goles na tela quando o Bot vence ou no fim da rodada</span>
         </label>
         <label class="checkbox-row" style="margin-top: 10px;">
           <input type="checkbox" id="chk-voting-mode" />
-          <span>🗳️ <strong>Votação da Galera</strong> — todos votam na melhor resposta; a mais votada ganha o round e +1 ponto!</span>
+          <span><span class="material-symbols-outlined">how_to_vote</span> <strong>Votação da Galera</strong> — todos votam na melhor resposta; a mais votada ganha o round e +1 ponto!</span>
         </label>
       </div>
     </div>
 
     <div class="sticky-bottom-bar">
       <button type="button" id="btn-start-match" class="btn btn-primary btn-lg btn-block">
-        🔥 DISTRIBUIR CARTAS E COMEÇAR!
+        <span class="material-symbols-outlined">local_fire_department</span> DISTRIBUIR CARTAS E COMEÇAR!
       </button>
       <p id="lobby-wait-host-msg" class="wait-host-msg hidden">
         Aguardando o criador da sala iniciar a partida...
@@ -1969,25 +2008,25 @@ select {
   <section id="screen-game" class="screen">
     <!-- Barra Superior da Partida -->
     <header class="game-topbar">
-      <button type="button" id="btn-game-leave" class="icon-btn" title="Sair">✕</button>
+      <button type="button" id="btn-game-leave" class="icon-btn" title="Sair"><span class="material-symbols-outlined">close</span></button>
       <button type="button" id="btn-game-qr" class="room-chip" title="Mostrar QR Code da Sala">
         <span id="conn-dot" class="conn-dot online"></span>
         <span id="game-room-label">SALA ----</span>
         <span class="qr-mini-icon">QR</span>
       </button>
       <div class="topbar-right">
-        <span id="round-timer-pill" class="timer-pill hidden">⏱ 60s</span>
+        <span id="round-timer-pill" class="timer-pill hidden"><span class="material-symbols-outlined">timer</span> 60s</span>
         <button type="button" id="btn-open-scoreboard" class="score-btn">
-          🏆 <span id="my-score-badge">0</span>
+          <span class="material-symbols-outlined">trophy</span> <span id="my-score-badge">0</span>
         </button>
-        <button type="button" id="btn-toggle-sound-game" class="icon-btn" title="Som">🔊</button>
+        <button type="button" id="btn-toggle-sound-game" class="icon-btn" title="Som"><span class="material-symbols-outlined">volume_up</span></button>
       </div>
     </header>
 
     <!-- Status da Rodada & Quem é o F.D.P. da Vez -->
     <div class="judge-banner" id="judge-banner">
       <span class="round-tag" id="round-number-label">RODADA 1</span>
-      <span class="judge-text" id="judge-status-text">👑 F.D.P. da vez: <strong>---</strong></span>
+      <span class="judge-text" id="judge-status-text"><span class="material-symbols-outlined">crown</span> F.D.P. da vez: <strong>---</strong></span>
     </div>
 
     <!-- Área Principal Rolável -->
@@ -2016,24 +2055,24 @@ select {
       <div id="phase-choosing-view" class="phase-view">
         <!-- Visão quando VOCÊ É O F.D.P. (JUIZ) -->
         <div id="judge-waiting-box" class="panel judge-waiting-panel hidden">
-          <div class="judge-crown-icon">👑</div>
+          <div class="judge-crown-icon"><span class="material-symbols-outlined ms-lg">crown</span></div>
           <h3>Você é o F.D.P. desta rodada!</h3>
           <p>
             Leia a Carta Preta em voz alta para a roda! Seus amigos estão escolhendo as piores cartas nos celulares deles.
           </p>
           <div class="judge-actions-stack">
             <button type="button" id="btn-open-judge-swap" class="btn btn-outline">
-              🗑️ Trocar Cartas Ruins da Minha Mão
+              <span class="material-symbols-outlined">delete_sweep</span> Trocar Cartas Ruins da Minha Mão
             </button>
             <button type="button" id="btn-force-judging" class="btn btn-ghost hidden">
-              ⏩ Julgar Agora com Quem Já Enviou
+              <span class="material-symbols-outlined">fast_forward</span> Julgar Agora com Quem Já Enviou
             </button>
           </div>
         </div>
 
         <!-- Visão quando VOCÊ JÁ ENVIOU SUA RESPOSTA -->
         <div id="submitted-waiting-box" class="panel submitted-panel hidden">
-          <h3>✅ Resposta enviada em segredo!</h3>
+          <h3><span class="material-symbols-outlined">check_circle</span> Resposta enviada em segredo!</h3>
           <p>Segure o riso enquanto os outros terminam de escolher...</p>
           <div id="my-submitted-preview" class="submitted-cards-row"></div>
         </div>
@@ -2051,7 +2090,7 @@ select {
       <!-- SUB-VISÃO B: MESA DE JULGAMENTO (CARTAS ANÔNIMAS VIRADAS / REVELADAS) -->
       <div id="phase-judging-view" class="phase-view hidden">
         <div class="judging-header">
-          <h3 id="judging-title">🔥 Hora do Julgamento!</h3>
+          <h3 id="judging-title"><span class="material-symbols-outlined">local_fire_department</span> Hora do Julgamento!</h3>
           <p id="judging-subtitle">O F.D.P. da vez vira uma por uma e escolhe a mais absurda.</p>
         </div>
         <div id="submissions-grid" class="submissions-grid"></div>
@@ -2060,7 +2099,7 @@ select {
       <!-- SUB-VISÃO C: VENCEDOR DA RODADA -->
       <div id="phase-result-view" class="phase-view hidden">
         <div class="winner-spotlight panel">
-          <div class="winner-badge">🏆 VENCEDOR DA RODADA</div>
+          <div class="winner-badge"><span class="material-symbols-outlined">trophy</span> VENCEDOR DA RODADA</div>
           <div class="winner-identity">
             <span id="winner-avatar" class="winner-avatar">😈</span>
             <h2 id="winner-name">Jogador</h2>
@@ -2068,12 +2107,12 @@ select {
           <div id="winner-combo-preview" class="winner-combo-card"></div>
           <div id="party-mode-banner" class="badge-red hidden" style="margin-bottom: 12px; display: inline-block; padding: 6px 12px; font-size: 0.84rem;"></div>
           <div class="reaction-bar-center">
-            <button type="button" class="rx-btn" data-rx="😂">😂</button>
-            <button type="button" class="rx-btn" data-rx="💀">💀</button>
-            <button type="button" class="rx-btn" data-rx="🔥">🔥</button>
-            <button type="button" class="rx-btn" data-rx="🤮">🤮</button>
-            <button type="button" class="rx-btn" data-rx="😈">😈</button>
-            <button type="button" class="rx-btn" data-rx="👏">👏</button>
+            <button type="button" class="rx-btn" data-rx="sentiment_very_satisfied" title="Rindo"><span class="material-symbols-outlined">sentiment_very_satisfied</span></button>
+            <button type="button" class="rx-btn" data-rx="skull" title="Morto"><span class="material-symbols-outlined">skull</span></button>
+            <button type="button" class="rx-btn" data-rx="local_fire_department" title="Fogo"><span class="material-symbols-outlined">local_fire_department</span></button>
+            <button type="button" class="rx-btn" data-rx="sick" title="Nojo"><span class="material-symbols-outlined">sick</span></button>
+            <button type="button" class="rx-btn" data-rx="mood_bad" title="Malícia"><span class="material-symbols-outlined">mood_bad</span></button>
+            <button type="button" class="rx-btn" data-rx="thumb_up" title="Aplauso"><span class="material-symbols-outlined">thumb_up</span></button>
           </div>
         </div>
       </div>
@@ -2081,24 +2120,24 @@ select {
       <!-- SUB-VISÃO D: FIM DE JOGO + HALL DA VERGONHA -->
       <div id="phase-gameover-view" class="phase-view hidden">
         <div class="gameover-card panel">
-          <div class="winner-badge">👑 SUPREMO F.D.P. DA MESA</div>
+          <div class="winner-badge"><span class="material-symbols-outlined">crown</span> SUPREMO F.D.P. DA MESA</div>
           <h2 id="champion-title">Campeão!</h2>
           <div id="final-podium" class="final-podium"></div>
 
-          <h3 class="hall-title">📸 Hall da Vergonha da Partida</h3>
+          <h3 class="hall-title"><span class="material-symbols-outlined">photo_library</span> Hall da Vergonha da Partida</h3>
           <div id="hall-of-shame-list" class="hall-list"></div>
 
           <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
             <button type="button" id="btn-share-hall-whatsapp" class="btn btn-secondary" style="flex: 1;">
-              📲 Mandar no WhatsApp
+              <span class="material-symbols-outlined">chat</span> Mandar no WhatsApp
             </button>
             <button type="button" id="btn-copy-hall" class="btn btn-outline" style="flex: 1;">
-              📋 Copiar Resumo
+              <span class="material-symbols-outlined">content_copy</span> Copiar Resumo
             </button>
           </div>
 
           <button type="button" id="btn-play-again" class="btn btn-primary btn-lg btn-block">
-            🔄 Jogar Outra Partida com a Mesma Sala
+            <span class="material-symbols-outlined">refresh</span> Jogar Outra Partida com a Mesma Sala
           </button>
         </div>
       </div>
@@ -2108,7 +2147,7 @@ select {
     <div id="game-action-bar" class="sticky-bottom-bar hidden">
       <div id="selection-preview-line" class="selection-preview-line"></div>
       <button type="button" id="btn-primary-game-action" class="btn btn-primary btn-lg btn-block">
-        CONFIRMAR JOGADA 🔥
+        CONFIRMAR JOGADA <span class="material-symbols-outlined">local_fire_department</span>
       </button>
     </div>
   </section>
@@ -2118,12 +2157,12 @@ select {
        ==================================================================== -->
   <div id="pass-privacy-overlay" class="privacy-overlay hidden">
     <div class="privacy-box">
-      <div class="privacy-icon">🙈</div>
+      <div class="privacy-icon"><span class="material-symbols-outlined ms-xl">visibility_off</span></div>
       <span class="privacy-label">MODO PASSA O CELULAR</span>
       <h2 id="privacy-target-name">Passe o celular para Fulano</h2>
       <p id="privacy-target-role">Ninguém mais pode olhar a tela agora!</p>
       <button type="button" id="btn-unlock-turn" class="btn btn-primary btn-lg btn-block">
-        👁️ SOU EU — REVELAR MINHA TELA
+        <span class="material-symbols-outlined">visibility</span> SOU EU — REVELAR MINHA TELA
       </button>
     </div>
   </div>
@@ -2136,14 +2175,14 @@ select {
   <div id="modal-scoreboard" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3>🏆 Placar da Roda</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-scoreboard">✕</button>
+        <h3><span class="material-symbols-outlined">trophy</span> Placar da Roda</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-scoreboard"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div id="scoreboard-list" class="scoreboard-list"></div>
       <div id="host-controls-box" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
-        <p class="subtle-hint" style="margin: 0 0 8px;">👑 Controles do Criador da Sala (caso alguém trave):</p>
+        <p class="subtle-hint" style="margin: 0 0 8px;"><span class="material-symbols-outlined">crown</span> Controles do Criador da Sala (caso alguém trave):</p>
         <button type="button" id="btn-host-skip-judge" class="btn btn-outline btn-sm btn-block">
-          ⏭️ Pular Juiz / Avançar para Próxima Rodada
+          <span class="material-symbols-outlined">skip_next</span> Pular Juiz / Avançar para Próxima Rodada
         </button>
       </div>
     </div>
@@ -2153,14 +2192,14 @@ select {
   <div id="modal-room-qr" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3>📱 Conectar Mais Celulares</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-room-qr">✕</button>
+        <h3><span class="material-symbols-outlined">smartphone</span> Conectar Mais Celulares</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-room-qr"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div id="ingame-qr-content" class="qr-modal-body">
         <div id="ingame-qr-svg" class="qr-svg-box"></div>
         <p id="ingame-qr-url" class="mono-url"></p>
         <button type="button" id="btn-ingame-whatsapp" class="btn btn-primary btn-block" style="margin-top: 10px;">
-          📲 Mandar Convite no WhatsApp
+          <span class="material-symbols-outlined">chat</span> Mandar Convite no WhatsApp
         </button>
         <button type="button" id="btn-ingame-p2p-add" class="btn btn-primary btn-block hidden">
           + Parear Novo Celular via QR P2P
@@ -2173,8 +2212,8 @@ select {
   <div id="modal-wildcard" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3>✍️ Carta Coringa (+18)</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-wildcard">✕</button>
+        <h3><span class="material-symbols-outlined">edit_note</span> Carta Coringa (+18)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-wildcard"><span class="material-symbols-outlined">close</span></button>
       </div>
       <p class="modal-desc">
         Escreva qualquer absurdo, piada interna ou nome de alguém da roda para jogar como carta branca!
@@ -2187,7 +2226,7 @@ select {
         placeholder="Ex: O áudio bêbado do Lucas chorando pela ex..."
       ></textarea>
       <button type="button" id="btn-confirm-wildcard" class="btn btn-primary btn-lg btn-block">
-        Usar Essa Resposta 😈
+        Usar Essa Resposta <span class="material-symbols-outlined">mood_bad</span>
       </button>
     </div>
   </div>
@@ -2196,8 +2235,8 @@ select {
   <div id="modal-judge-swap" class="modal-backdrop hidden">
     <div class="modal-sheet modal-lg">
       <div class="modal-header">
-        <h3>🗑️ Descartar Cartas Ruins (Até 5)</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-judge-swap">✕</button>
+        <h3><span class="material-symbols-outlined">delete_sweep</span> Descartar Cartas Ruins (Até 5)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-judge-swap"><span class="material-symbols-outlined">close</span></button>
       </div>
       <p class="modal-desc">
         Regra oficial F.D.P.: aproveite que você é o juiz desta rodada para jogar fora até 5 cartas fracas e comprar novas!
@@ -2213,8 +2252,8 @@ select {
   <div id="modal-p2p" class="modal-backdrop hidden">
     <div class="modal-sheet modal-lg">
       <div class="modal-header">
-        <h3 id="p2p-modal-title">📡 Conexão Direta Celular-a-Celular</h3>
-        <button type="button" class="icon-btn" id="btn-close-p2p-modal">✕</button>
+        <h3 id="p2p-modal-title"><span class="material-symbols-outlined">wifi_tethering</span> Conexão Direta Celular-a-Celular</h3>
+        <button type="button" class="icon-btn" id="btn-close-p2p-modal"><span class="material-symbols-outlined">close</span></button>
       </div>
 
       <!-- Passo Host: Mostrar QR de Convite e depois ler QR de Resposta -->
@@ -2223,14 +2262,14 @@ select {
         <div id="p2p-offer-qr" class="qr-svg-box"></div>
         <div class="p2p-copy-row">
           <button type="button" id="btn-copy-p2p-offer" class="btn btn-sm btn-secondary">
-            📋 Copiar Código de Convite
+            <span class="material-symbols-outlined">content_copy</span> Copiar Código de Convite
           </button>
         </div>
 
         <div class="step-badge" style="margin-top: 14px;">PASSO 2 DE 2 — LEIA OU COLE A RESPOSTA DELE</div>
         <div class="p2p-scan-controls">
           <button type="button" id="btn-scan-answer-cam" class="btn btn-outline btn-sm">
-            📷 Ler QR com a Câmera
+            <span class="material-symbols-outlined">photo_camera</span> Ler QR com a Câmera
           </button>
         </div>
         <video id="p2p-host-video" class="qr-video hidden" playsinline muted></video>
@@ -2252,7 +2291,7 @@ select {
         <div id="p2p-guest-step1">
           <div class="step-badge">PASSO 1 DE 2 — ESCANEIE OU COLE O CONVITE DO HOST</div>
           <button type="button" id="btn-scan-offer-cam" class="btn btn-secondary btn-block" style="margin-bottom: 8px;">
-            📷 Apontar Câmera pro QR do Host
+            <span class="material-symbols-outlined">photo_camera</span> Apontar Câmera pro QR do Host
           </button>
           <video id="p2p-guest-video" class="qr-video hidden" playsinline muted></video>
           <div class="join-inline">
@@ -2272,7 +2311,7 @@ select {
           <div class="step-badge">PASSO 2 DE 2 — MOSTRE ESTE QR PARA O HOST!</div>
           <div id="p2p-answer-qr" class="qr-svg-box"></div>
           <button type="button" id="btn-copy-p2p-answer" class="btn btn-secondary btn-block" style="margin-top: 8px;">
-            📋 Copiar Minha Resposta (caso prefiram colar)
+            <span class="material-symbols-outlined">content_copy</span> Copiar Minha Resposta (caso prefiram colar)
           </button>
           <p class="modal-desc" style="margin-top: 8px; text-align: center;">
             Assim que o Host ler ou colar este código, você entra na sala automaticamente!
@@ -2286,8 +2325,8 @@ select {
   <div id="modal-pass-setup" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3>🔄 Roda em 1 Celular</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-pass-setup">✕</button>
+        <h3><span class="material-symbols-outlined">swap_horiz</span> Roda em 1 Celular</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-pass-setup"><span class="material-symbols-outlined">close</span></button>
       </div>
       <p class="modal-desc">Adicione os amigos que estão na mesa (mínimo 3, ou 2 + Bot do Caos):</p>
       <div class="join-inline">
@@ -2296,7 +2335,7 @@ select {
       </div>
       <div id="pass-players-chips" class="chips-list"></div>
       <button type="button" id="btn-start-pass-lobby" class="btn btn-primary btn-lg btn-block" style="margin-top: 14px;">
-        Ir para Baralhos &amp; Começar 🔥
+        Ir para Baralhos &amp; Começar <span class="material-symbols-outlined">local_fire_department</span>
       </button>
     </div>
   </div>
@@ -2305,8 +2344,8 @@ select {
   <div id="modal-custom-cards" class="modal-backdrop hidden">
     <div class="modal-sheet modal-lg">
       <div class="modal-header">
-        <h3>✍️ Criar Cartas da Galera</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-custom-cards">✕</button>
+        <h3><span class="material-symbols-outlined">edit_note</span> Criar Cartas da Galera</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-custom-cards"><span class="material-symbols-outlined">close</span></button>
       </div>
       <p class="modal-desc">
         Crie cartas pretas ou brancas com piadas internas do seu grupo! Ficam salvas offline neste aparelho.
@@ -2330,10 +2369,10 @@ select {
       </button>
       <div style="display: flex; gap: 8px; margin-top: 10px;">
         <button type="button" id="btn-export-custom-cards" class="btn btn-outline btn-sm" style="flex: 1;">
-          📤 Exportar Baralho
+          <span class="material-symbols-outlined">upload</span> Exportar Baralho
         </button>
         <button type="button" id="btn-import-custom-cards" class="btn btn-outline btn-sm" style="flex: 1;">
-          📥 Importar Baralho
+          <span class="material-symbols-outlined">download</span> Importar Baralho
         </button>
       </div>
       <div id="custom-cards-saved-list" class="custom-saved-list"></div>
@@ -2344,11 +2383,11 @@ select {
   <div id="modal-rules" class="modal-backdrop hidden">
     <div class="modal-sheet modal-lg">
       <div class="modal-header">
-        <h3>📜 Regras F.D.P. &amp; Conexão Offline</h3>
-        <button type="button" class="icon-btn" data-close-modal="modal-rules">✕</button>
+        <h3><span class="material-symbols-outlined">menu_book</span> Regras F.D.P. &amp; Conexão Offline</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-rules"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div class="rules-content">
-        <h4>🔥 Como funciona o jogo?</h4>
+        <h4><span class="material-symbols-outlined">local_fire_department</span> Como funciona o jogo?</h4>
         <ul>
           <li>Cada jogador começa com <strong>10 Cartas Brancas</strong> na mão.</li>
           <li>A cada rodada, um jogador é o <strong>F.D.P. da vez (Juiz)</strong> e lê a <strong>Carta Preta</strong> em voz alta.</li>
@@ -2358,7 +2397,7 @@ select {
           <li><strong>Troca do Juiz:</strong> enquanto você é o F.D.P. da rodada, pode descartar até 5 cartas ruins da sua mão e comprar novas!</li>
         </ul>
 
-        <h4>📱 Como jogar em vários celulares OFFLINE?</h4>
+        <h4><span class="material-symbols-outlined">smartphone</span> Como jogar em vários celulares OFFLINE?</h4>
         <ul>
           <li><strong>Jeito 1 — Com um PC/Notebook por perto (1 QR Code, Zero Internet):</strong> Abra o arquivo <code>INICIAR_JOGO_OFFLINE.bat</code> no computador conectado ao Wi-Fi ou ao Roteador do seu celular. Crie a sala e todos escaneiam <strong>1 QR Code</strong> para jogar cada um no seu celular!</li>
           <li><strong>Jeito 2 — Só Celulares, sem PC (P2P Offline):</strong> Um amigo liga o <em>Roteador Wi-Fi</em> do celular (nem precisa ter 4G/internet!), os outros conectam nesse Wi-Fi e usam o modo <strong>Conexão Direta P2P</strong> via QR Code!</li>
@@ -2390,7 +2429,7 @@ select {
     {
       id: 'proibidao',
       name: 'Proibidão (+18 Pesadão)',
-      emoji: '🔞',
+      icon: 'explicit',
       badge: 'SEM FILTRO',
       defaultEnabled: true,
       description: 'O pacote mais sujo, explícito e sem limites: fetiches extremos, putaria, fluidos e humor negro pesado.'
@@ -2398,7 +2437,7 @@ select {
     {
       id: 'sexo_vicios',
       name: 'Sexo & Outros Vícios',
-      emoji: '🔥',
+      icon: 'local_fire_department',
       badge: '18+ PESADO',
       defaultEnabled: true,
       description: 'Inspirado na expansão do link: fetiches duvidosos, broxadas históricas, motel barato, seca interminável e vícios.'
@@ -2406,7 +2445,7 @@ select {
     {
       id: 'caos_absurdos',
       name: 'Caos & Absurdos',
-      emoji: '💀',
+      icon: 'skull',
       badge: 'BASE ÁCIDA',
       defaultEnabled: true,
       description: 'O clássico humor ácido, situações humilhantes, desgraças cotidianas e combinações sem nenhum filtro.'
@@ -2414,7 +2453,7 @@ select {
     {
       id: 'brasil_insalubre',
       name: 'Brasil Insalubre',
-      emoji: '🍻',
+      icon: 'sports_bar',
       badge: 'PURO SUCO',
       defaultEnabled: true,
       description: 'Rolês errados, churrasco de família, grupo do condomínio, UPA de madrugada, boletos e gambiarras.'
@@ -2422,7 +2461,7 @@ select {
     {
       id: 'amizade_toxica',
       name: 'Amizade Tóxica',
-      emoji: '😈',
+      icon: 'sentiment_extremely_dissatisfied',
       badge: 'USA NOMES DA SALA',
       defaultEnabled: true,
       description: 'Coloca automaticamente o nome real dos amigos conectados na sala dentro das cartas pretas e brancas!'
@@ -2430,7 +2469,7 @@ select {
     {
       id: 'historia_famosos',
       name: 'História & Famosos (BR)',
-      emoji: '🎭',
+      icon: 'theater_comedy',
       badge: 'HISTÓRICOS + BR',
       defaultEnabled: true,
       description: 'Figuras históricas (boas e ruins) e celebridades atuais do Brasil em situações absurdas.'
@@ -3835,7 +3874,7 @@ select {
           id: `blank_${uid('w')}`,
           instanceId: uid('wc_blank'),
           pack: 'wildcard',
-          text: '✍️ CARTA CORINGA — Escreva na hora o que quiser!',
+          text: 'CARTA CORINGA — Escreva na hora o que quiser!',
           isBlank: true
         });
       }
@@ -4323,7 +4362,20 @@ select {
 
     triggerReaction(fromPlayerId, subId, emoji) {
       const sender = this.players.find((p) => p.id === fromPlayerId);
-      const allowed = ['😂', '💀', '🔥', '🤮', '😈', '👏'];
+      const allowed = [
+        'sentiment_very_satisfied',
+        'skull',
+        'local_fire_department',
+        'sick',
+        'mood_bad',
+        'thumb_up',
+        '😂',
+        '💀',
+        '🔥',
+        '🤮',
+        '😈',
+        '👏'
+      ];
       if (!allowed.includes(emoji)) return;
       const reaction = {
         id: uid('rx'),
@@ -5418,6 +5470,19 @@ select {
   // ==========================================================================
   const $ = (id) => document.getElementById(id);
 
+  function ms(name, extraClass = '') {
+    return `<span class="material-symbols-outlined ${extraClass}" aria-hidden="true">${name}</span>`;
+  }
+
+  const LEGACY_RX_MAP = {
+    '😂': 'sentiment_very_satisfied',
+    '💀': 'skull',
+    '🔥': 'local_fire_department',
+    '🤮': 'sick',
+    '😈': 'mood_bad',
+    '👏': 'thumb_up'
+  };
+
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -5472,8 +5537,8 @@ select {
     const code = transport.roomCode || '';
     const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
     const msg = isOnline
-      ? `🔥 Entra na nossa sala de F.D.P. (+18)!\nToque no link para jogar direto (Sala ${code}):\n${url}`
-      : `🔥 Entra na nossa sala de F.D.P. (+18)!\n1️⃣ Conecte no mesmo Wi-Fi\n2️⃣ Toque no link para entrar direto na sala (${code}):\n${url}`;
+      ? `Entra na nossa sala de F.D.P. (+18)!\nToque no link para jogar direto (Sala ${code}):\n${url}`
+      : `Entra na nossa sala de F.D.P. (+18)!\n1. Conecte no mesmo Wi-Fi\n2. Toque no link para entrar direto na sala (${code}):\n${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
@@ -5482,8 +5547,8 @@ select {
     const code = transport.roomCode || '';
     const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
     const text = isOnline
-      ? `🔥 Entra na nossa sala de F.D.P. (+18)! (Sala ${code})`
-      : `🔥 Entra na nossa sala de F.D.P. (+18)! (Mesmo Wi-Fi — Sala ${code})`;
+      ? `Entra na nossa sala de F.D.P. (+18)! (Sala ${code})`
+      : `Entra na nossa sala de F.D.P. (+18)! (Mesmo Wi-Fi — Sala ${code})`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'F.D.P. (+18)', text, url });
@@ -5633,11 +5698,11 @@ select {
           if (pub.settings.votingMode) {
             const firstVoter = pub.players.find((p) => !p.isBot && !p.isSpectator);
             if (firstVoter) {
-              triggerPassPrivacyScreen(firstVoter.id, firstVoter.name, '🗳️ Sua vez de votar na melhor resposta!');
+              triggerPassPrivacyScreen(firstVoter.id, firstVoter.name, 'Sua vez de votar na melhor resposta!');
             }
           } else {
             // Na hora do julgamento no modo Passa o Celular, passa para o F.D.P. da rodada!
-            triggerPassPrivacyScreen(pub.judgeId, pub.judgeName, '👑 Você é o F.D.P. da vez! Hora de virar e julgar!');
+            triggerPassPrivacyScreen(pub.judgeId, pub.judgeName, 'Você é o F.D.P. da vez! Hora de virar e julgar!');
           }
         }
       }
@@ -5704,7 +5769,7 @@ select {
     const votedSet = new Set(pub.votedPlayerIds || []);
     const pending = pub.players.find((p) => !p.isBot && !p.isSpectator && !votedSet.has(p.id));
     if (pending) {
-      triggerPassPrivacyScreen(pending.id, pending.name, '🗳️ Sua vez de votar na melhor resposta!');
+      triggerPassPrivacyScreen(pending.id, pending.name, 'Sua vez de votar na melhor resposta!');
     }
   }
 
@@ -5740,9 +5805,9 @@ select {
     const playersHtml = pub.players
       .map((p) => {
         let tag = '';
-        if (p.isHost) tag = '👑 Criador';
-        else if (p.isSpectator) tag = '📺 Mesa/TV';
-        else if (!p.connected) tag = '⏳ Tela apagada';
+        if (p.isHost) tag = `${ms('crown')} Criador`;
+        else if (p.isSpectator) tag = `${ms('tv')} Mesa/TV`;
+        else if (!p.connected) tag = `${ms('hourglass_empty')} Tela apagada`;
         else tag = 'Pronto';
         return `
           <div class="player-lobby-card ${p.connected ? '' : 'offline'}">
@@ -5766,7 +5831,7 @@ select {
             {
               id: 'custom',
               name: 'Cartas da Galera',
-              emoji: '✍️',
+              icon: 'edit_note',
               badge: `${customList.length} CRIADAS`,
               description: 'Suas cartas personalizadas criadas neste celular.'
             }
@@ -5790,7 +5855,7 @@ select {
             />
             <div class="pack-meta">
               <div class="pack-title-line">
-                <span>${pk.emoji} ${escapeHtml(pk.name)}</span>
+                <span>${ms(pk.icon || 'style')} ${escapeHtml(pk.name)}</span>
                 <span class="pack-pill">${escapeHtml(pk.badge)}</span>
               </div>
               <p class="pack-desc">${escapeHtml(pk.description)}</p>
@@ -5823,10 +5888,10 @@ select {
       $('btn-start-match').classList.remove('hidden');
       $('lobby-wait-host-msg').classList.add('hidden');
       $('btn-start-match').disabled = humanCount < 2;
-      $('btn-start-match').textContent =
+      $('btn-start-match').innerHTML =
         humanCount < 2
-          ? '⏳ Conecte pelo menos mais 1 amigo...'
-          : `🔥 DISTRIBUIR CARTAS (${humanCount} JOGADORES)`;
+          ? `${ms('hourglass_empty')} Conecte pelo menos mais 1 amigo...`
+          : `${ms('local_fire_department')} DISTRIBUIR CARTAS (${humanCount} JOGADORES)`;
     } else {
       $('btn-start-match').classList.add('hidden');
       $('lobby-wait-host-msg').classList.remove('hidden');
@@ -5855,7 +5920,7 @@ select {
     }
     if (previewCards.length > 0) {
       const ans = previewCards.map((c) => `<span class="filled-answer">${escapeHtml(c.text)}</span>`).join(' + ');
-      return `${escapeHtml(blackText)}<br/><br/>👉 ${ans}`;
+      return `${escapeHtml(blackText)}<br/><br/>${ms('arrow_forward')} ${ans}`;
     }
     return escapeHtml(blackText);
   }
@@ -5870,10 +5935,10 @@ select {
     $('my-score-badge').textContent = me ? String(me.score) : '0';
     $('round-number-label').textContent = `RODADA ${pub.roundNumber}`;
     $('judge-status-text').innerHTML = isVoting
-      ? `🗳️ <strong>Votação da Galera</strong>`
+      ? `${ms('how_to_vote')} <strong>Votação da Galera</strong>`
       : isJudge
-      ? `👑 <strong>VOCÊ é o F.D.P. (Juiz)!</strong>`
-      : `👑 F.D.P. da vez: <strong>${escapeHtml(pub.judgeName || '---')}</strong>`;
+      ? `${ms('crown')} <strong>VOCÊ é o F.D.P. (Juiz)!</strong>`
+      : `${ms('crown')} F.D.P. da vez: <strong>${escapeHtml(pub.judgeName || '---')}</strong>`;
 
     // Timer da rodada
     updateTimerPill(pub.roundDeadline);
@@ -5919,8 +5984,12 @@ select {
             ? (pub.votedPlayerIds || []).includes(p.id)
             : p.hasSubmitted;
         const cls = pIsJudge ? 'is-judge' : doneStep ? 'done' : '';
-        const icon = pIsJudge ? '👑' : doneStep ? '✅' : '⏳';
-        return `<span class="status-pill ${cls}">${icon} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${p.score})</span>`;
+        const iconHtml = pIsJudge
+          ? ms('crown')
+          : doneStep
+          ? ms('check_circle')
+          : ms('hourglass_empty');
+        return `<span class="status-pill ${cls}">${iconHtml} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${p.score})</span>`;
       })
       .join('');
 
@@ -5949,7 +6018,7 @@ select {
 
     if (isSpectator) {
       $('judge-waiting-box').classList.remove('hidden');
-      $('judge-waiting-box').querySelector('h3').textContent = '📺 Modo Mesa / Telão';
+      $('judge-waiting-box').querySelector('h3').innerHTML = `${ms('tv')} Modo Mesa / Telão`;
       $('judge-waiting-box').querySelector('p').textContent =
         'Os jogadores estão escolhendo as cartas secretas na tela dos seus celulares...';
       $('btn-open-judge-swap').classList.add('hidden');
@@ -5969,11 +6038,11 @@ select {
 
       if (me?.swappedThisRound) {
         $('btn-open-judge-swap').disabled = true;
-        $('btn-open-judge-swap').textContent = '✅ Cartas ruins já trocadas nesta rodada';
+        $('btn-open-judge-swap').innerHTML = `${ms('check_circle')} Cartas ruins já trocadas nesta rodada`;
       } else {
         $('btn-open-judge-swap').disabled = false;
         $('btn-open-judge-swap').classList.remove('hidden');
-        $('btn-open-judge-swap').textContent = '🗑️ Trocar Cartas Ruins da Minha Mão (Até 5)';
+        $('btn-open-judge-swap').innerHTML = `${ms('delete_sweep')} Trocar Cartas Ruins da Minha Mão (Até 5)`;
       }
 
       if (pub.submissionsCount > 0 && transport.mode !== 'pass') {
@@ -6024,7 +6093,7 @@ select {
         const isSelected = orderIdx !== -1;
         const displayTxt =
           card.isBlank && state.blankTexts[card.instanceId]
-            ? `✍️ "${state.blankTexts[card.instanceId]}"`
+            ? `"${state.blankTexts[card.instanceId]}"`
             : card.text;
 
         return `
@@ -6035,7 +6104,7 @@ select {
           >
             ${
               isSelected
-                ? `<span class="pick-order-badge">${required > 1 ? `${orderIdx + 1}ª` : '✓'}</span>`
+                ? `<span class="pick-order-badge">${required > 1 ? `${orderIdx + 1}ª` : ms('check')}</span>`
                 : ''
             }
             <div class="w-text">${escapeHtml(displayTxt)}</div>
@@ -6054,7 +6123,7 @@ select {
         required === 1
           ? 'Carta pronta para enviar em segredo!'
           : `${required} cartas selecionadas em ordem!`;
-      $('btn-primary-game-action').textContent = '🔥 JOGAR CARTA(S) NA MESA';
+      $('btn-primary-game-action').innerHTML = `${ms('local_fire_department')} JOGAR CARTA(S) NA MESA`;
       $('btn-primary-game-action').onclick = () => confirmSubmitHandCards(pub);
     }
   }
@@ -6135,21 +6204,21 @@ select {
     const hasVoted = (pub.votedPlayerIds || []).includes(getEffectiveMyPlayerId());
 
     if (isVoting) {
-      $('judging-title').textContent = hasVoted
-        ? `✅ Voto registrado! (${pub.votesCount || 0} votos)`
-        : '🗳️ Vote na Melhor (ou Pior) Resposta!';
+      $('judging-title').innerHTML = hasVoted
+        ? `${ms('check_circle')} Voto registrado! (${pub.votesCount || 0} votos)`
+        : `${ms('how_to_vote')} Vote na Melhor (ou Pior) Resposta!`;
       $('judging-subtitle').textContent = hasVoted
         ? 'Aguardando os outros amigos votarem... a mais votada ganha o ponto!'
         : 'Toque na sua resposta favorita (não pode votar na sua!).';
     } else if (isJudge) {
-      $('judging-title').textContent = allRevealed
-        ? '👑 Escolha a Melhor (ou Pior) Resposta!'
-        : '👑 Toque nas Cartas para Virar Uma por Uma!';
+      $('judging-title').innerHTML = allRevealed
+        ? `${ms('crown')} Escolha a Melhor (ou Pior) Resposta!`
+        : `${ms('crown')} Toque nas Cartas para Virar Uma por Uma!`;
       $('judging-subtitle').textContent = allRevealed
         ? 'Toque na sua favorita e confirme no botão abaixo.'
         : 'Leia cada resposta em voz alta para a roda enquanto vira.';
     } else {
-      $('judging-title').textContent = `🔥 ${pub.judgeName} está julgando!`;
+      $('judging-title').innerHTML = `${ms('local_fire_department')} ${escapeHtml(pub.judgeName)} está julgando!`;
       $('judging-subtitle').textContent = allRevealed
         ? 'Mande reações para influenciar o F.D.P. da vez!'
         : 'Olhe na sua tela conforme as cartas são viradas ao vivo.';
@@ -6163,10 +6232,10 @@ select {
               class="submission-card face-down ${isJudge ? 'judge-clickable' : ''}"
               data-reveal-sub="${escapeHtml(sub.subId)}"
             >
-              <div style="font-size: 1.5rem;">🂠</div>
+              <div>${ms('style', 'ms-lg')}</div>
               <strong>RESPOSTA ANÔNIMA #${sub.index}</strong>
               <span style="font-size: 0.78rem;">
-                ${isJudge ? '👆 Toque para virar para todos!' : `Aguardando ${escapeHtml(pub.judgeName)} virar...`}
+                ${isJudge ? `${ms('touch_app')} Toque para virar para todos!` : `Aguardando ${escapeHtml(pub.judgeName)} virar...`}
               </span>
             </div>
           `;
@@ -6191,12 +6260,12 @@ select {
               ${formatFullSentenceHtml(pub.currentBlackCard?.text || '', sub.cards)}
             </div>
             <div class="sub-bottom-bar">
-              <span class="sub-number-tag">Resposta #${sub.index}${isVoting ? ` · 🗳️ ${sub.voteCount || 0} voto(s)` : ''}</span>
+              <span class="sub-number-tag">Resposta #${sub.index}${isVoting ? ` · ${ms('how_to_vote')} ${sub.voteCount || 0} voto(s)` : ''}</span>
               <div class="mini-rx-row">
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="😂">😂</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="💀">💀</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🔥">🔥</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🤮">🤮</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="sentiment_very_satisfied" title="Rindo">${ms('sentiment_very_satisfied')}</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="skull" title="Morto">${ms('skull')}</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="local_fire_department" title="Fogo">${ms('local_fire_department')}</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="sick" title="Nojo">${ms('sick')}</button>
               </div>
             </div>
           </div>
@@ -6207,14 +6276,14 @@ select {
     if (isVoting && transport.isHost && (pub.votesCount || 0) > 0) {
       $('game-action-bar').classList.remove('hidden');
       $('selection-preview-line').textContent = `${pub.votesCount} voto(s) registrados até agora`;
-      $('btn-primary-game-action').textContent = '⏹️ ENCERRAR VOTAÇÃO AGORA';
+      $('btn-primary-game-action').innerHTML = `${ms('stop_circle')} ENCERRAR VOTAÇÃO AGORA`;
       $('btn-primary-game-action').onclick = () => {
         transport.sendAction({ actionType: 'finish_voting' }, getEffectiveMyPlayerId());
       };
     } else if (!isVoting && isJudge && allRevealed && state.selectedWinningSubId) {
       $('game-action-bar').classList.remove('hidden');
       $('selection-preview-line').textContent = 'Tem certeza que essa foi a mais escrota?';
-      $('btn-primary-game-action').textContent = '👑 COROAR ESSA RESPOSTA (+1 PONTO)';
+      $('btn-primary-game-action').innerHTML = `${ms('crown')} COROAR ESSA RESPOSTA (+1 PONTO)`;
       $('btn-primary-game-action').onclick = () => {
         const myId = getEffectiveMyPlayerId();
         transport.sendAction(
@@ -6245,13 +6314,13 @@ select {
     const partyBanner = $('party-mode-banner');
     if (pub.settings.partyMode && win) {
       const dares = [
-        '🍻 Modo Festa: Todos os perdedores da rodada tomam 1 gole!',
-        '🔥 Modo Festa: O último lugar do placar paga uma prenda ou toma 2 goles!',
-        '😈 Modo Festa: Quem riu primeiro durante a leitura toma 1 gole!'
+        'Modo Festa: Todos os perdedores da rodada tomam 1 gole!',
+        'Modo Festa: O último lugar do placar paga uma prenda ou toma 2 goles!',
+        'Modo Festa: Quem riu primeiro durante a leitura toma 1 gole!'
       ];
-      partyBanner.textContent = win.isBot
-        ? '🤖 HUMILHAÇÃO! O Tiozão do Caos venceu — A MESA INTEIRA toma 2 goles!'
-        : dares[pub.roundNumber % dares.length];
+      partyBanner.innerHTML = win.isBot
+        ? `${ms('smart_toy')} HUMILHAÇÃO! O Tiozão do Caos venceu — A MESA INTEIRA toma 2 goles!`
+        : `${ms('sports_bar')} ${dares[pub.roundNumber % dares.length]}`;
       partyBanner.classList.remove('hidden');
     } else {
       partyBanner.classList.add('hidden');
@@ -6260,7 +6329,7 @@ select {
     if (canAdvance) {
       $('game-action-bar').classList.remove('hidden');
       $('selection-preview-line').textContent = 'Todo mundo já comprou até ter 10 cartas de novo!';
-      $('btn-primary-game-action').textContent = '➡️ PRÓXIMA RODADA';
+      $('btn-primary-game-action').innerHTML = `${ms('arrow_forward')} PRÓXIMA RODADA`;
       $('btn-primary-game-action').onclick = () => {
         transport.sendAction({ actionType: 'next_round' }, getEffectiveMyPlayerId());
       };
@@ -6283,7 +6352,7 @@ select {
       .map(
         (p, i) => `
         <div class="score-row">
-          <span>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '•'} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
+          <span>${i === 0 ? ms('military_tech', 'ms-fill') : i === 1 ? ms('workspace_premium') : i === 2 ? ms('award_star') : '•'} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
           <span class="pts">${p.score} pts</span>
         </div>
       `
@@ -6307,12 +6376,13 @@ select {
   // ==========================================================================
   // Reações Flutuantes e Timer
   // ==========================================================================
-  function spawnFloatingReaction(emoji, senderName) {
+  function spawnFloatingReaction(iconOrEmoji, senderName) {
     const wrap = $('floating-reactions');
     const el = document.createElement('div');
     el.className = 'floating-emoji';
     el.style.left = `${12 + Math.random() * 72}%`;
-    el.textContent = senderName ? `${emoji}` : emoji;
+    const iconName = LEGACY_RX_MAP[iconOrEmoji] || iconOrEmoji;
+    el.innerHTML = ms(iconName, 'ms-fill');
     wrap.appendChild(el);
     setTimeout(() => el.remove(), 2200);
   }
@@ -6329,7 +6399,7 @@ select {
     }
     const tick = () => {
       const rem = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      pill.textContent = `⏱ ${rem}s`;
+      pill.innerHTML = `${ms('timer')} ${rem}s`;
       pill.classList.remove('hidden');
       if (rem <= 0 && state.timerInterval) {
         clearInterval(state.timerInterval);
@@ -6576,7 +6646,7 @@ select {
       window.SFX.playTap();
       const lanInfo = await applySelectedServerMode();
       if (!lanInfo) {
-        showToast('Servidor local não encontrado! Mude para "🌐 Servidor Online" acima.');
+        showToast('Servidor local não encontrado! Mude para "Servidor Online" acima.');
         return;
       }
       const profile = getPlayerProfile();
@@ -6688,7 +6758,7 @@ select {
     async function finalizeHostP2PAnswer(rawCode) {
       try {
         await transport.completeP2PInviteWithAnswer(state.activePeerInviteId, rawCode);
-        showToast('🎉 Celular conectado na sala!');
+        showToast('Celular conectado na sala!');
         closeModal('modal-p2p');
         stopCameraScanner();
       } catch (err) {
@@ -6757,7 +6827,7 @@ select {
           (pl, idx) => `
           <span class="player-chip">
             ${escapeHtml(pl.avatar)} ${escapeHtml(pl.name)}
-            <button type="button" data-del-pass="${idx}">✕</button>
+            <button type="button" data-del-pass="${idx}">${ms('close')}</button>
           </span>
         `
         )
@@ -6934,7 +7004,7 @@ select {
               class="playing-card white-card ${sel ? 'selected' : ''}"
               data-swap-inst="${escapeHtml(card.instanceId)}"
             >
-              ${sel ? `<span class="pick-order-badge">🗑️</span>` : ''}
+              ${sel ? `<span class="pick-order-badge">${ms('delete')}</span>` : ''}
               <div class="w-text">${escapeHtml(card.text)}</div>
             </button>
           `;
@@ -6972,7 +7042,7 @@ select {
         getEffectiveMyPlayerId()
       );
       closeModal('modal-judge-swap');
-      showToast('♻️ Cartas descartadas e novas compradas!');
+      showToast('Cartas descartadas e novas compradas!');
     });
 
     $('btn-force-judging').addEventListener('click', () => {
@@ -7080,12 +7150,12 @@ select {
         .map(
           (p) => `
           <div class="score-row">
-            <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)} ${p.id === pub.judgeId ? '👑' : ''}</span>
+            <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)} ${p.id === pub.judgeId ? ms('crown') : ''}</span>
             <span style="display:flex; align-items:center; gap:8px;">
               <span class="pts">${p.score} pts</span>
               ${
                 transport.isHost && p.id !== transport.playerId && !p.isBot
-                  ? `<button type="button" class="btn-link" data-kick-id="${escapeHtml(p.id)}" title="Remover jogador">✕</button>`
+                  ? `<button type="button" class="btn-link" data-kick-id="${escapeHtml(p.id)}" title="Remover jogador">${ms('close')}</button>`
                   : ''
               }
             </span>
@@ -7117,7 +7187,7 @@ select {
     const buildHallSummaryText = () => {
       const pub = state.publicState;
       if (!pub) return '';
-      const lines = ['🏆 *HALL DA VERGONHA — F.D.P. (+18)*', ''];
+      const lines = ['*HALL DA VERGONHA — F.D.P. (+18)*', ''];
       (pub.hallOfShame || []).forEach((item) => {
         const sentence = window.formatBlackWithWhiteCards(item.blackCard?.text || '', item.cards || []).replace(
           /\[\[(.*?)\]\]/g,
@@ -7145,9 +7215,9 @@ select {
     });
 
     const updateSoundBtns = () => {
-      const icon = window.SFX.enabled ? '🔊' : '🔇';
-      $('btn-toggle-sound-lobby').textContent = icon;
-      $('btn-toggle-sound-game').textContent = icon;
+      const iconHtml = window.SFX.enabled ? ms('volume_up') : ms('volume_off');
+      $('btn-toggle-sound-lobby').innerHTML = iconHtml;
+      $('btn-toggle-sound-game').innerHTML = iconHtml;
     };
     updateSoundBtns();
     $('btn-toggle-sound-lobby').addEventListener('click', () => {
@@ -7244,7 +7314,7 @@ select {
         }
         saveCustomCards(merged);
         renderSavedCustomCards();
-        showToast(`✅ ${added} cartas importadas com sucesso!`);
+        showToast(`${added} cartas importadas com sucesso!`);
       } catch (_) {
         showToast('Código inválido! Confira se copiou tudo certinho.');
       }

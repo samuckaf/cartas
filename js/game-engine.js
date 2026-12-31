@@ -267,7 +267,7 @@
           id: `blank_${uid('w')}`,
           instanceId: uid('wc_blank'),
           pack: 'wildcard',
-          text: '✍️ CARTA CORINGA — Escreva na hora o que quiser!',
+          text: 'CARTA CORINGA — Escreva na hora o que quiser!',
           isBlank: true
         });
       }
@@ -755,7 +755,20 @@
 
     triggerReaction(fromPlayerId, subId, emoji) {
       const sender = this.players.find((p) => p.id === fromPlayerId);
-      const allowed = ['😂', '💀', '🔥', '🤮', '😈', '👏'];
+      const allowed = [
+        'sentiment_very_satisfied',
+        'skull',
+        'local_fire_department',
+        'sick',
+        'mood_bad',
+        'thumb_up',
+        '😂',
+        '💀',
+        '🔥',
+        '🤮',
+        '😈',
+        '👏'
+      ];
       if (!allowed.includes(emoji)) return;
       const reaction = {
         id: uid('rx'),

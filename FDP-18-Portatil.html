@@ -111,7 +111,6 @@ select {
 /* Alinhamento centralizado de ícones em botões, títulos, badges e textos */
 .btn,
 .tab-btn,
-.icon-btn,
 .score-btn,
 .room-chip,
 .status-pill,
@@ -119,38 +118,52 @@ select {
 .winner-badge,
 .card-pill-article,
 .card-pill-draw,
-.pack-title-line > span:first-child,
-.judge-text,
-.hall-title,
-.modal-header h3,
-.rules-content h4,
-.mode-header h2,
-.qr-instructions h3,
-.submitted-panel h3,
-.judging-header h3,
-.checkbox-row > span,
-.setting-item label,
-.player-lobby-card .p-tag,
-.subtle-hint {
+.judge-text {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
 
-.checkbox-row {
+.icon-btn {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
 }
 
-.checkbox-row > span,
+/* Cabeçalhos com ícone ficam em bloco (uma linha inteira) com ícone centralizado na vertical */
+.mode-header h2,
+.qr-instructions h3,
+.submitted-panel h3,
+.judging-header h3,
+.hall-title,
+.modal-header h3,
+.rules-content h4,
 .setting-item label,
 .pack-title-line > span:first-child,
-.hall-title,
-.rules-content h4,
-.modal-header h3,
-.player-lobby-card .p-tag,
-.subtle-hint {
-  justify-content: flex-start;
+.player-lobby-card .p-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.submitted-panel h3,
+.judging-header h3,
+.qr-instructions h3 {
+  justify-content: center;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.checkbox-row > span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .btn {
@@ -158,15 +171,29 @@ select {
   line-height: 1.2;
 }
 
-.btn .material-symbols-outlined,
-.tab-btn .material-symbols-outlined,
-.score-btn .material-symbols-outlined,
+.material-symbols-outlined {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.material-symbols-outlined.ms-lg {
+  font-size: 2.6rem;
+}
+
+.material-symbols-outlined.ms-xl {
+  font-size: 3.4rem;
+}
+
+.icon-btn .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
+.status-pill .material-symbols-outlined,
 .timer-pill .material-symbols-outlined,
 .winner-badge .material-symbols-outlined,
-.status-pill .material-symbols-outlined,
+.player-lobby-card .p-tag .material-symbols-outlined,
 .judge-text .material-symbols-outlined {
-  font-size: 1.15em;
-  line-height: 1;
+  font-size: 1.05rem;
 }
 
 /* ==========================================================================

@@ -231,6 +231,7 @@
         state.selectedCardIds = [];
         state.blankTexts = {};
         state.selectedWinningSubId = null;
+        if (state.privateState) state.privateState.mySubmission = null;
         if (pub.roundNumber > 0) window.SFX.playNewRound();
 
         if (transport.mode === 'pass') {
@@ -239,6 +240,11 @@
       }
 
       if (pub.phase !== prevPhase) {
+        // Fecha modais específicos da fase anterior para ninguém ficar travado
+        if (pub.phase !== 'CHOOSING') {
+          closeModal('modal-wildcard');
+          closeModal('modal-judge-swap');
+        }
         if (pub.phase === 'ROUND_RESULT' || pub.phase === 'GAME_OVER') {
           window.SFX.playWinRound();
         } else if (pub.phase === 'JUDGING' && transport.mode === 'pass') {
@@ -456,12 +462,15 @@
   function renderGame(pub) {
     const myId = getEffectiveMyPlayerId();
     const me = pub.players.find((p) => p.id === myId);
-    const isJudge = pub.judgeId === myId;
+    const isVoting = Boolean(pub.settings.votingMode);
+    const isJudge = !isVoting && pub.judgeId === myId;
     const isSpectator = Boolean(me?.isSpectator);
 
     $('my-score-badge').textContent = me ? String(me.score) : '0';
     $('round-number-label').textContent = `RODADA ${pub.roundNumber}`;
-    $('judge-status-text').innerHTML = isJudge
+    $('judge-status-text').innerHTML = isVoting
+      ? `🗳️ <strong>Votação da Galera</strong>`
+      : isJudge
       ? `👑 <strong>VOCÊ é o F.D.P. (Juiz)!</strong>`
       : `👑 F.D.P. da vez: <strong>${escapeHtml(pub.judgeName || '---')}</strong>`;
 
@@ -503,9 +512,13 @@
     $('players-status-strip').innerHTML = pub.players
       .filter((p) => !p.isSpectator)
       .map((p) => {
-        const pIsJudge = p.id === pub.judgeId;
-        const cls = pIsJudge ? 'is-judge' : p.hasSubmitted ? 'done' : '';
-        const icon = pIsJudge ? '👑' : p.hasSubmitted ? '✅' : '⏳';
+        const pIsJudge = !isVoting && p.id === pub.judgeId;
+        const doneStep =
+          pub.phase === 'JUDGING' && isVoting
+            ? (pub.votedPlayerIds || []).includes(p.id)
+            : p.hasSubmitted;
+        const cls = pIsJudge ? 'is-judge' : doneStep ? 'done' : '';
+        const icon = pIsJudge ? '👑' : doneStep ? '✅' : '⏳';
         return `<span class="status-pill ${cls}">${icon} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${p.score})</span>`;
       })
       .join('');

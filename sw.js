@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fdp-plus18-offline-v1';
+const CACHE_NAME = 'fdp-plus18-offline-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -37,18 +37,17 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) {
     return;
   }
+  // Network-First: garante que todos os celulares sempre rodem a mesma versão atualizada
+  // e só usa o cache quando estiver realmente sem internet!
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((networkRes) => {
-          if (networkRes && networkRes.status === 200 && event.request.method === 'GET') {
-            const copy = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return networkRes;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(event.request)
+      .then((networkRes) => {
+        if (networkRes && networkRes.status === 200 && event.request.method === 'GET') {
+          const copy = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return networkRes;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

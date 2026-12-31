@@ -137,6 +137,8 @@
       this.remoteBaseUrl = null; // Fallback automático para o Render quando aberto no GitHub Pages / domínio próprio
       this.wsReconnectTimer = null;
       this.wsPingTimer = null;
+      this.wsPongTimeout = null;
+      this.lastStateVersion = 0;
       this.myProfile = { name: '', avatar: '😈', isSpectator: false };
 
       // Mapa de conexões WebRTC P2P
@@ -151,14 +153,44 @@
       this.onError = callbacks.onError || (() => {});
       this.onConnectionStatus = callbacks.onConnectionStatus || (() => {});
 
-      // Reconecta imediatamente quando o celular desbloqueia a tela
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && this.mode === 'lan' && this.roomCode) {
-          if (!this.ws || this.ws.readyState > 1) {
-            this.connectLanWebSocket(true);
+      const verifyConnectionAndSync = () => {
+        if (this.mode !== 'lan' || !this.roomCode) return;
+        if (!this.ws || this.ws.readyState > 1) {
+          this.connectLanWebSocket(true);
+          return;
+        }
+        if (this.ws.readyState === WebSocket.OPEN) {
+          this.sendPingAndExpectPong();
+          if (!this.isHost) {
+            this.ws.send(JSON.stringify({ type: 'request_sync' }));
           }
         }
+      };
+
+      // Reconecta e ressincroniza imediatamente ao voltar do segundo plano / desbloquear tela / voltar internet
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') verifyConnectionAndSync();
       });
+      window.addEventListener('focus', verifyConnectionAndSync);
+      window.addEventListener('online', verifyConnectionAndSync);
+    }
+
+    sendPingAndExpectPong() {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      try {
+        this.ws.send(JSON.stringify({ type: 'ping' }));
+      } catch (_) {
+        this.connectLanWebSocket(true);
+        return;
+      }
+      if (this.wsPongTimeout) clearTimeout(this.wsPongTimeout);
+      const checkedWs = this.ws;
+      this.wsPongTimeout = setTimeout(() => {
+        // Se não recebeu pong em 4s, o socket virou "zumbi" (comum no 4G/iOS) -> reconecta!
+        if (this.ws === checkedWs && this.mode === 'lan' && this.roomCode) {
+          this.connectLanWebSocket(true);
+        }
+      }, 4000);
     }
 
     async detectLanServer() {
@@ -289,6 +321,11 @@
       if (!this.engine || !action || typeof action.actionType !== 'string') return;
 
       switch (action.actionType) {
+        case 'sync_request': {
+          // Jogador pediu o estado mais recente (ex: voltou do segundo plano)
+          this.engine.emitState();
+          break;
+        }
         case 'hello_join': {
           this.engine.addOrReconnectPlayer({
             id: fromPlayerId,
@@ -408,6 +445,24 @@
         clearTimeout(this.wsReconnectTimer);
         this.wsReconnectTimer = null;
       }
+      if (this.wsPingTimer) {
+        clearInterval(this.wsPingTimer);
+        this.wsPingTimer = null;
+      }
+      if (this.wsPongTimeout) {
+        clearTimeout(this.wsPongTimeout);
+        this.wsPongTimeout = null;
+      }
+      if (this.ws) {
+        try {
+          this.ws.onopen = null;
+          this.ws.onmessage = null;
+          this.ws.onclose = null;
+          this.ws.onerror = null;
+          this.ws.close();
+        } catch (_) {}
+        this.ws = null;
+      }
 
       let wsUrl;
       if (this.remoteBaseUrl) {
@@ -428,13 +483,14 @@
       this.onConnectionStatus('connecting');
 
       socket.onopen = () => {
+        if (this.ws !== socket) return;
         this.onConnectionStatus('connected');
         if (this.wsPingTimer) clearInterval(this.wsPingTimer);
         this.wsPingTimer = setInterval(() => {
-          if (socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({ type: 'ping' }));
+          if (this.ws === socket && socket.readyState === WebSocket.OPEN) {
+            this.sendPingAndExpectPong();
           }
-        }, 15000);
+        }, 10000);
 
         if (this.isHost) {
           if (isReconnect && this.roomCode) {
@@ -474,6 +530,20 @@
         try {
           msg = JSON.parse(ev.data);
         } catch (_) {
+          return;
+        }
+
+        if (msg.type === 'pong' || msg.type === 'sync_check') {
+          if (this.wsPongTimeout) {
+            clearTimeout(this.wsPongTimeout);
+            this.wsPongTimeout = null;
+          }
+          // Se o servidor reportar uma versão de estado mais nova, pede ressincronização imediata!
+          if (!this.isHost && typeof msg.version === 'number' && msg.version > this.lastStateVersion) {
+            if (socket.readyState === WebSocket.OPEN) {
+              socket.send(JSON.stringify({ type: 'request_sync' }));
+            }
+          }
           return;
         }
 
@@ -557,7 +627,13 @@
     handlePacketFromHost(payload) {
       if (!payload) return;
       if (payload.kind === 'state_sync') {
-        this.onPublicState(payload.publicState);
+        const pub = payload.publicState;
+        if (!pub) return;
+        const ver = Number(pub.version || 0);
+        // Ignora pacotes antigos / fora de ordem para nunca voltar para uma tela anterior!
+        if (ver > 0 && ver < this.lastStateVersion) return;
+        if (ver > this.lastStateVersion) this.lastStateVersion = ver;
+        this.onPublicState(pub);
       } else if (payload.kind === 'private_sync') {
         this.onPrivateState(payload.privateState);
       } else if (payload.kind === 'reaction') {
@@ -772,9 +848,14 @@
     }
 
     cleanupConnections() {
+      this.lastStateVersion = 0;
       if (this.wsReconnectTimer) {
         clearTimeout(this.wsReconnectTimer);
         this.wsReconnectTimer = null;
+      }
+      if (this.wsPongTimeout) {
+        clearTimeout(this.wsPongTimeout);
+        this.wsPongTimeout = null;
       }
       if (this.wsPingTimer) {
         clearInterval(this.wsPingTimer);
@@ -782,7 +863,10 @@
       }
       if (this.ws) {
         try {
+          this.ws.onopen = null;
+          this.ws.onmessage = null;
           this.ws.onclose = null;
+          this.ws.onerror = null;
           this.ws.close();
         } catch (_) {}
         this.ws = null;

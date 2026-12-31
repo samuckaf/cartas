@@ -66,6 +66,22 @@ function generateRoomCode() {
   return 'FDP' + Math.floor(Math.random() * 9 + 1);
 }
 
+// Heartbeat do servidor (evita proxy do Render derrubar WebSockets ociosos
+// e avisa qualquer celular que tenha perdido um pacote de atualização de fase!)
+setInterval(() => {
+  for (const room of rooms.values()) {
+    if (room.clients.size === 0) continue;
+    const heartbeat = {
+      type: 'sync_check',
+      version: room.stateVersion || 0,
+      ts: Date.now()
+    };
+    for (const peer of room.clients.values()) {
+      wsSend(peer, heartbeat);
+    }
+  }
+}, 12000).unref();
+
 // Limpeza periódica de salas abandonadas (> 6 horas sem atividade)
 setInterval(() => {
   const cutoff = Date.now() - 6 * 60 * 60 * 1000;
@@ -128,7 +144,42 @@ function handleWsMessage(client, rawText) {
   if (!msg || typeof msg.type !== 'string') return;
 
   if (msg.type === 'ping') {
-    wsSend(client, { type: 'pong', ts: Date.now() });
+    const room = client.roomCode ? rooms.get(client.roomCode) : null;
+    wsSend(client, {
+      type: 'pong',
+      ts: Date.now(),
+      version: room ? room.stateVersion || 0 : 0
+    });
+    return;
+  }
+
+  // Pedido explícito de ressincronização (ex: celular voltou do segundo plano / WhatsApp)
+  if (msg.type === 'request_sync') {
+    const room = client.roomCode ? rooms.get(client.roomCode) : null;
+    if (!room) return;
+    room.lastActivity = Date.now();
+    if (room.lastPublicState) {
+      wsSend(client, {
+        type: 'host_msg',
+        payload: { kind: 'state_sync', publicState: room.lastPublicState }
+      });
+    }
+    const cachedPriv = room.lastPrivateStates && room.lastPrivateStates.get(client.playerId);
+    if (cachedPriv) {
+      wsSend(client, {
+        type: 'host_msg',
+        payload: { kind: 'private_sync', privateState: cachedPriv }
+      });
+    }
+    // Pede ao Host para confirmar/reenviar caso tenha mudado algo
+    const hostClient = room.clients.get(room.hostClientId);
+    if (hostClient && hostClient.id !== client.id) {
+      wsSend(hostClient, {
+        type: 'from_peer',
+        fromPlayerId: client.playerId,
+        payload: { actionType: 'sync_request' }
+      });
+    }
     return;
   }
 
@@ -144,6 +195,9 @@ function handleWsMessage(client, rawText) {
       hostPlayerId: playerId,
       clients: new Map([[client.id, client]]),
       playerToClient: new Map([[playerId, client.id]]),
+      lastPublicState: null,
+      lastPrivateStates: new Map(),
+      stateVersion: 0,
       createdAt: Date.now(),
       lastActivity: Date.now()
     };
@@ -182,7 +236,7 @@ function handleWsMessage(client, rawText) {
         roomCode: code,
         playerId,
         lanIps: getLocalIPv4Addresses(),
-        port: PORT
+        port: activePort
       });
 
       // Avisa clientes conectados que o host voltou
@@ -201,6 +255,9 @@ function handleWsMessage(client, rawText) {
       hostPlayerId: playerId || client.id,
       clients: new Map([[client.id, client]]),
       playerToClient: new Map([[playerId || client.id, client.id]]),
+      lastPublicState: null,
+      lastPrivateStates: new Map(),
+      stateVersion: 0,
       createdAt: Date.now(),
       lastActivity: Date.now()
     };
@@ -256,6 +313,22 @@ function handleWsMessage(client, rawText) {
       isHost: client.isHost
     });
 
+    // Envia imediatamente o último estado em cache do servidor para o jogador
+    // nunca ficar preso numa tela antiga ao reconectar!
+    if (room.lastPublicState) {
+      wsSend(client, {
+        type: 'host_msg',
+        payload: { kind: 'state_sync', publicState: room.lastPublicState }
+      });
+    }
+    const cachedPriv = room.lastPrivateStates && room.lastPrivateStates.get(playerId);
+    if (cachedPriv) {
+      wsSend(client, {
+        type: 'host_msg',
+        payload: { kind: 'private_sync', privateState: cachedPriv }
+      });
+    }
+
     // Encaminha pedido de entrada/sincronização ao Host da sala
     const hostClient = room.clients.get(room.hostClientId);
     if (hostClient && hostClient.id !== client.id) {
@@ -294,6 +367,20 @@ function handleWsMessage(client, rawText) {
     const room = rooms.get(client.roomCode);
     if (!room || room.hostClientId !== client.id) return;
     room.lastActivity = Date.now();
+
+    // Atualiza o cache do servidor para ressincronização instantânea
+    if (msg.payload && msg.payload.kind === 'state_sync' && msg.payload.publicState) {
+      room.lastPublicState = msg.payload.publicState;
+      const incomingVer = Number(msg.payload.publicState.version || 0);
+      room.stateVersion = Math.max((room.stateVersion || 0) + (incomingVer ? 0 : 1), incomingVer);
+    } else if (
+      msg.payload &&
+      msg.payload.kind === 'private_sync' &&
+      msg.targetPlayerId &&
+      msg.payload.privateState
+    ) {
+      room.lastPrivateStates.set(String(msg.targetPlayerId), msg.payload.privateState);
+    }
 
     if (msg.targetPlayerId) {
       const targetCid = room.playerToClient.get(String(msg.targetPlayerId));
@@ -446,7 +533,11 @@ function setupWebSocketConnection(req, socket) {
         if (fin) {
           const fullText = Buffer.concat(fragments).toString('utf8');
           fragments = [];
-          handleWsMessage(client, fullText);
+          try {
+            handleWsMessage(client, fullText);
+          } catch (err) {
+            console.error('[WS] Erro ao processar mensagem:', err && err.message);
+          }
         }
       }
     }

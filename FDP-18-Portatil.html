@@ -3587,6 +3587,7 @@ select {
 
     resetToLobby() {
       this.clearRoundTimer();
+      this.stateVersion = (this.stateVersion || 0) + 1;
       this.phase = 'LOBBY'; // LOBBY | CHOOSING | JUDGING | ROUND_RESULT | GAME_OVER
       this.roundNumber = 0;
       this.players = []; // { id, name, avatar, score, isHost, isBot, isSpectator, connected, hand: [], swappedThisRound }
@@ -3908,7 +3909,7 @@ select {
         p.swappedThisRound = false;
         this.replenishPlayerHand(p, HAND_SIZE);
         // Regra oficial: cartas "COMPRE 2, ESCOLHA 3" dão +2 cartas para quem vai responder
-        if (extraDraw > 0 && p.id !== judge.id) {
+        if (extraDraw > 0 && (this.settings.votingMode || p.id !== judge.id)) {
           for (let i = 0; i < extraDraw; i++) {
             const extra = this.drawWhiteCard();
             if (extra) p.hand.push(extra);
@@ -3964,7 +3965,7 @@ select {
 
       // Quem não enviou a tempo joga cartas aleatórias da própria mão no desespero!
       for (const p of humans) {
-        if (p.id === judge?.id) continue;
+        if (!this.settings.votingMode && p.id === judge?.id) continue;
         const already = this.submissions.some((s) => s.playerId === p.id);
         if (!already && p.hand.length >= pickCount) {
           const nonBlanks = p.hand.filter((c) => !c.isBlank);
@@ -4044,7 +4045,9 @@ select {
     submitCards(playerId, orderedInstanceIds, blankTexts = {}) {
       if (this.phase !== 'CHOOSING') return { ok: false, error: 'A fase de escolha já encerrou.' };
       const judge = this.getCurrentJudge();
-      if (judge && judge.id === playerId) return { ok: false, error: 'Você é o F.D.P. (Juiz) desta rodada!' };
+      if (!this.settings.votingMode && judge && judge.id === playerId) {
+        return { ok: false, error: 'Você é o F.D.P. (Juiz) desta rodada!' };
+      }
 
       const player = this.players.find((p) => p.id === playerId && !p.isBot && !p.isSpectator);
       if (!player) return { ok: false, error: 'Jogador não encontrado.' };
@@ -4103,12 +4106,14 @@ select {
     checkAllSubmitted() {
       if (this.phase !== 'CHOOSING') return;
       const judge = this.getCurrentJudge();
-      const nonJudgeHumans = this.getActiveHumanPlayers().filter((p) => p.id !== judge?.id);
-      const submittedHumanCount = nonJudgeHumans.filter((p) =>
+      const requiredHumans = this.settings.votingMode
+        ? this.getActiveHumanPlayers()
+        : this.getActiveHumanPlayers().filter((p) => p.id !== judge?.id);
+      const submittedHumanCount = requiredHumans.filter((p) =>
         this.submissions.some((s) => s.playerId === p.id)
       ).length;
 
-      if (nonJudgeHumans.length > 0 && submittedHumanCount >= nonJudgeHumans.length) {
+      if (requiredHumans.length > 0 && submittedHumanCount >= requiredHumans.length) {
         this.enterJudgingPhase();
       }
     }
@@ -4309,6 +4314,7 @@ select {
       const submittedIds = new Set(this.submissions.map((s) => s.playerId));
 
       return {
+        version: this.stateVersion,
         phase: this.phase,
         roundNumber: this.roundNumber,
         settings: { ...this.settings },
@@ -4369,6 +4375,7 @@ select {
     }
 
     emitState() {
+      this.stateVersion = (this.stateVersion || 0) + 1;
       this.onStateChange(this.getPublicState());
     }
   }
@@ -4570,6 +4577,8 @@ select {
       this.remoteBaseUrl = null; // Fallback automático para o Render quando aberto no GitHub Pages / domínio próprio
       this.wsReconnectTimer = null;
       this.wsPingTimer = null;
+      this.wsPongTimeout = null;
+      this.lastStateVersion = 0;
       this.myProfile = { name: '', avatar: '😈', isSpectator: false };
 
       // Mapa de conexões WebRTC P2P
@@ -4584,14 +4593,44 @@ select {
       this.onError = callbacks.onError || (() => {});
       this.onConnectionStatus = callbacks.onConnectionStatus || (() => {});
 
-      // Reconecta imediatamente quando o celular desbloqueia a tela
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && this.mode === 'lan' && this.roomCode) {
-          if (!this.ws || this.ws.readyState > 1) {
-            this.connectLanWebSocket(true);
+      const verifyConnectionAndSync = () => {
+        if (this.mode !== 'lan' || !this.roomCode) return;
+        if (!this.ws || this.ws.readyState > 1) {
+          this.connectLanWebSocket(true);
+          return;
+        }
+        if (this.ws.readyState === WebSocket.OPEN) {
+          this.sendPingAndExpectPong();
+          if (!this.isHost) {
+            this.ws.send(JSON.stringify({ type: 'request_sync' }));
           }
         }
+      };
+
+      // Reconecta e ressincroniza imediatamente ao voltar do segundo plano / desbloquear tela / voltar internet
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') verifyConnectionAndSync();
       });
+      window.addEventListener('focus', verifyConnectionAndSync);
+      window.addEventListener('online', verifyConnectionAndSync);
+    }
+
+    sendPingAndExpectPong() {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      try {
+        this.ws.send(JSON.stringify({ type: 'ping' }));
+      } catch (_) {
+        this.connectLanWebSocket(true);
+        return;
+      }
+      if (this.wsPongTimeout) clearTimeout(this.wsPongTimeout);
+      const checkedWs = this.ws;
+      this.wsPongTimeout = setTimeout(() => {
+        // Se não recebeu pong em 4s, o socket virou "zumbi" (comum no 4G/iOS) -> reconecta!
+        if (this.ws === checkedWs && this.mode === 'lan' && this.roomCode) {
+          this.connectLanWebSocket(true);
+        }
+      }, 4000);
     }
 
     async detectLanServer() {
@@ -4722,6 +4761,11 @@ select {
       if (!this.engine || !action || typeof action.actionType !== 'string') return;
 
       switch (action.actionType) {
+        case 'sync_request': {
+          // Jogador pediu o estado mais recente (ex: voltou do segundo plano)
+          this.engine.emitState();
+          break;
+        }
         case 'hello_join': {
           this.engine.addOrReconnectPlayer({
             id: fromPlayerId,
@@ -4841,6 +4885,24 @@ select {
         clearTimeout(this.wsReconnectTimer);
         this.wsReconnectTimer = null;
       }
+      if (this.wsPingTimer) {
+        clearInterval(this.wsPingTimer);
+        this.wsPingTimer = null;
+      }
+      if (this.wsPongTimeout) {
+        clearTimeout(this.wsPongTimeout);
+        this.wsPongTimeout = null;
+      }
+      if (this.ws) {
+        try {
+          this.ws.onopen = null;
+          this.ws.onmessage = null;
+          this.ws.onclose = null;
+          this.ws.onerror = null;
+          this.ws.close();
+        } catch (_) {}
+        this.ws = null;
+      }
 
       let wsUrl;
       if (this.remoteBaseUrl) {
@@ -4861,13 +4923,14 @@ select {
       this.onConnectionStatus('connecting');
 
       socket.onopen = () => {
+        if (this.ws !== socket) return;
         this.onConnectionStatus('connected');
         if (this.wsPingTimer) clearInterval(this.wsPingTimer);
         this.wsPingTimer = setInterval(() => {
-          if (socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({ type: 'ping' }));
+          if (this.ws === socket && socket.readyState === WebSocket.OPEN) {
+            this.sendPingAndExpectPong();
           }
-        }, 15000);
+        }, 10000);
 
         if (this.isHost) {
           if (isReconnect && this.roomCode) {
@@ -4907,6 +4970,20 @@ select {
         try {
           msg = JSON.parse(ev.data);
         } catch (_) {
+          return;
+        }
+
+        if (msg.type === 'pong' || msg.type === 'sync_check') {
+          if (this.wsPongTimeout) {
+            clearTimeout(this.wsPongTimeout);
+            this.wsPongTimeout = null;
+          }
+          // Se o servidor reportar uma versão de estado mais nova, pede ressincronização imediata!
+          if (!this.isHost && typeof msg.version === 'number' && msg.version > this.lastStateVersion) {
+            if (socket.readyState === WebSocket.OPEN) {
+              socket.send(JSON.stringify({ type: 'request_sync' }));
+            }
+          }
           return;
         }
 
@@ -4990,7 +5067,13 @@ select {
     handlePacketFromHost(payload) {
       if (!payload) return;
       if (payload.kind === 'state_sync') {
-        this.onPublicState(payload.publicState);
+        const pub = payload.publicState;
+        if (!pub) return;
+        const ver = Number(pub.version || 0);
+        // Ignora pacotes antigos / fora de ordem para nunca voltar para uma tela anterior!
+        if (ver > 0 && ver < this.lastStateVersion) return;
+        if (ver > this.lastStateVersion) this.lastStateVersion = ver;
+        this.onPublicState(pub);
       } else if (payload.kind === 'private_sync') {
         this.onPrivateState(payload.privateState);
       } else if (payload.kind === 'reaction') {
@@ -5205,9 +5288,14 @@ select {
     }
 
     cleanupConnections() {
+      this.lastStateVersion = 0;
       if (this.wsReconnectTimer) {
         clearTimeout(this.wsReconnectTimer);
         this.wsReconnectTimer = null;
+      }
+      if (this.wsPongTimeout) {
+        clearTimeout(this.wsPongTimeout);
+        this.wsPongTimeout = null;
       }
       if (this.wsPingTimer) {
         clearInterval(this.wsPingTimer);
@@ -5215,7 +5303,10 @@ select {
       }
       if (this.ws) {
         try {
+          this.ws.onopen = null;
+          this.ws.onmessage = null;
           this.ws.onclose = null;
+          this.ws.onerror = null;
           this.ws.close();
         } catch (_) {}
         this.ws = null;
@@ -5483,6 +5574,7 @@ select {
         state.selectedCardIds = [];
         state.blankTexts = {};
         state.selectedWinningSubId = null;
+        if (state.privateState) state.privateState.mySubmission = null;
         if (pub.roundNumber > 0) window.SFX.playNewRound();
 
         if (transport.mode === 'pass') {
@@ -5491,6 +5583,11 @@ select {
       }
 
       if (pub.phase !== prevPhase) {
+        // Fecha modais específicos da fase anterior para ninguém ficar travado
+        if (pub.phase !== 'CHOOSING') {
+          closeModal('modal-wildcard');
+          closeModal('modal-judge-swap');
+        }
         if (pub.phase === 'ROUND_RESULT' || pub.phase === 'GAME_OVER') {
           window.SFX.playWinRound();
         } else if (pub.phase === 'JUDGING' && transport.mode === 'pass') {
@@ -5708,12 +5805,15 @@ select {
   function renderGame(pub) {
     const myId = getEffectiveMyPlayerId();
     const me = pub.players.find((p) => p.id === myId);
-    const isJudge = pub.judgeId === myId;
+    const isVoting = Boolean(pub.settings.votingMode);
+    const isJudge = !isVoting && pub.judgeId === myId;
     const isSpectator = Boolean(me?.isSpectator);
 
     $('my-score-badge').textContent = me ? String(me.score) : '0';
     $('round-number-label').textContent = `RODADA ${pub.roundNumber}`;
-    $('judge-status-text').innerHTML = isJudge
+    $('judge-status-text').innerHTML = isVoting
+      ? `🗳️ <strong>Votação da Galera</strong>`
+      : isJudge
       ? `👑 <strong>VOCÊ é o F.D.P. (Juiz)!</strong>`
       : `👑 F.D.P. da vez: <strong>${escapeHtml(pub.judgeName || '---')}</strong>`;
 
@@ -5755,9 +5855,13 @@ select {
     $('players-status-strip').innerHTML = pub.players
       .filter((p) => !p.isSpectator)
       .map((p) => {
-        const pIsJudge = p.id === pub.judgeId;
-        const cls = pIsJudge ? 'is-judge' : p.hasSubmitted ? 'done' : '';
-        const icon = pIsJudge ? '👑' : p.hasSubmitted ? '✅' : '⏳';
+        const pIsJudge = !isVoting && p.id === pub.judgeId;
+        const doneStep =
+          pub.phase === 'JUDGING' && isVoting
+            ? (pub.votedPlayerIds || []).includes(p.id)
+            : p.hasSubmitted;
+        const cls = pIsJudge ? 'is-judge' : doneStep ? 'done' : '';
+        const icon = pIsJudge ? '👑' : doneStep ? '✅' : '⏳';
         return `<span class="status-pill ${cls}">${icon} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${p.score})</span>`;
       })
       .join('');

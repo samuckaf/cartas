@@ -35,6 +35,7 @@
 
     resetToLobby() {
       this.clearRoundTimer();
+      this.stateVersion = (this.stateVersion || 0) + 1;
       this.phase = 'LOBBY'; // LOBBY | CHOOSING | JUDGING | ROUND_RESULT | GAME_OVER
       this.roundNumber = 0;
       this.players = []; // { id, name, avatar, score, isHost, isBot, isSpectator, connected, hand: [], swappedThisRound }
@@ -356,7 +357,7 @@
         p.swappedThisRound = false;
         this.replenishPlayerHand(p, HAND_SIZE);
         // Regra oficial: cartas "COMPRE 2, ESCOLHA 3" dão +2 cartas para quem vai responder
-        if (extraDraw > 0 && p.id !== judge.id) {
+        if (extraDraw > 0 && (this.settings.votingMode || p.id !== judge.id)) {
           for (let i = 0; i < extraDraw; i++) {
             const extra = this.drawWhiteCard();
             if (extra) p.hand.push(extra);
@@ -412,7 +413,7 @@
 
       // Quem não enviou a tempo joga cartas aleatórias da própria mão no desespero!
       for (const p of humans) {
-        if (p.id === judge?.id) continue;
+        if (!this.settings.votingMode && p.id === judge?.id) continue;
         const already = this.submissions.some((s) => s.playerId === p.id);
         if (!already && p.hand.length >= pickCount) {
           const nonBlanks = p.hand.filter((c) => !c.isBlank);
@@ -492,7 +493,9 @@
     submitCards(playerId, orderedInstanceIds, blankTexts = {}) {
       if (this.phase !== 'CHOOSING') return { ok: false, error: 'A fase de escolha já encerrou.' };
       const judge = this.getCurrentJudge();
-      if (judge && judge.id === playerId) return { ok: false, error: 'Você é o F.D.P. (Juiz) desta rodada!' };
+      if (!this.settings.votingMode && judge && judge.id === playerId) {
+        return { ok: false, error: 'Você é o F.D.P. (Juiz) desta rodada!' };
+      }
 
       const player = this.players.find((p) => p.id === playerId && !p.isBot && !p.isSpectator);
       if (!player) return { ok: false, error: 'Jogador não encontrado.' };
@@ -551,12 +554,14 @@
     checkAllSubmitted() {
       if (this.phase !== 'CHOOSING') return;
       const judge = this.getCurrentJudge();
-      const nonJudgeHumans = this.getActiveHumanPlayers().filter((p) => p.id !== judge?.id);
-      const submittedHumanCount = nonJudgeHumans.filter((p) =>
+      const requiredHumans = this.settings.votingMode
+        ? this.getActiveHumanPlayers()
+        : this.getActiveHumanPlayers().filter((p) => p.id !== judge?.id);
+      const submittedHumanCount = requiredHumans.filter((p) =>
         this.submissions.some((s) => s.playerId === p.id)
       ).length;
 
-      if (nonJudgeHumans.length > 0 && submittedHumanCount >= nonJudgeHumans.length) {
+      if (requiredHumans.length > 0 && submittedHumanCount >= requiredHumans.length) {
         this.enterJudgingPhase();
       }
     }
@@ -757,6 +762,7 @@
       const submittedIds = new Set(this.submissions.map((s) => s.playerId));
 
       return {
+        version: this.stateVersion,
         phase: this.phase,
         roundNumber: this.roundNumber,
         settings: { ...this.settings },
@@ -817,6 +823,7 @@
     }
 
     emitState() {
+      this.stateVersion = (this.stateVersion || 0) + 1;
       this.onStateChange(this.getPublicState());
     }
   }

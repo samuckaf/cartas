@@ -236,13 +236,14 @@
     getShareableJoinUrl() {
       if (!this.roomCode) return location.href;
       let origin = location.origin;
+      let basePath = location.pathname || '/';
       if (
         (location.hostname === 'localhost' || location.hostname === '127.0.0.1') &&
         this.lanIps.length > 0
       ) {
         origin = `http://${this.lanIps[0].address}:${this.lanPort}`;
       }
-      return `${origin}/?sala=${encodeURIComponent(this.roomCode)}`;
+      return `${origin}${basePath}?sala=${encodeURIComponent(this.roomCode)}`;
     }
 
     // ========================================================================

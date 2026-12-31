@@ -98,14 +98,20 @@
   function shareRoomViaWhatsApp() {
     const url = transport.getShareableJoinUrl();
     const code = transport.roomCode || '';
-    const msg = `🔥 Entra na nossa sala de F.D.P. (+18)!\n1️⃣ Conecte no mesmo Wi-Fi\n2️⃣ Toque no link para entrar direto na sala (${code}):\n${url}`;
+    const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
+    const msg = isOnline
+      ? `🔥 Entra na nossa sala de F.D.P. (+18)!\nToque no link para jogar direto (Sala ${code}):\n${url}`
+      : `🔥 Entra na nossa sala de F.D.P. (+18)!\n1️⃣ Conecte no mesmo Wi-Fi\n2️⃣ Toque no link para entrar direto na sala (${code}):\n${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
   async function shareRoomNative() {
     const url = transport.getShareableJoinUrl();
     const code = transport.roomCode || '';
-    const text = `🔥 Entra na nossa sala de F.D.P. (+18)! (Mesmo Wi-Fi — Sala ${code})`;
+    const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
+    const text = isOnline
+      ? `🔥 Entra na nossa sala de F.D.P. (+18)! (Sala ${code})`
+      : `🔥 Entra na nossa sala de F.D.P. (+18)! (Mesmo Wi-Fi — Sala ${code})`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'F.D.P. (+18)', text, url });
@@ -187,6 +193,10 @@
         const joinUrl = transport.getShareableJoinUrl();
         $('lobby-join-url').textContent = joinUrl;
         $('ingame-qr-url').textContent = joinUrl;
+        const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
+        $('lobby-join-hint').textContent = isOnline
+          ? 'Mande o link no WhatsApp ou peça pros amigos apontarem a câmera para o QR Code — funciona em qualquer internet ou 4G!'
+          : 'Conectem os celulares no mesmo Wi-Fi/Roteador e apontem a câmera para o QR Code acima!';
         $('ingame-qr-svg').classList.remove('hidden');
         $('btn-ingame-whatsapp')?.classList.remove('hidden');
         $('btn-ingame-p2p-add').classList.add('hidden');

@@ -1044,12 +1044,43 @@
       setHomeMode('offline');
     });
 
-    // Modo 1: Criar / Entrar Sala LAN Wi-Fi
+    // Modo 1: Criar / Entrar Sala Online (Servidor Nuvem ou LAN Wi-Fi)
+    const applySelectedServerMode = async () => {
+      const sel = $('sel-online-server')?.value || 'online';
+      if (sel === 'online') {
+        transport.remoteBaseUrl = 'https://cartas-j03w.onrender.com';
+        return { ok: true, serverMode: 'online', remoteUrl: transport.remoteBaseUrl };
+      }
+      transport.remoteBaseUrl = null;
+      return await transport.detectLanServer();
+    };
+
+    $('sel-online-server')?.addEventListener('change', async () => {
+      const sel = $('sel-online-server').value;
+      const badge = $('network-badge');
+      const badgeTxt = $('network-badge-text');
+      if (sel === 'online') {
+        transport.remoteBaseUrl = 'https://cartas-j03w.onrender.com';
+        badge.className = 'network-badge lan-ready';
+        badgeTxt.textContent = 'Servidor Online Ativo (4G / Qualquer Rede)';
+      } else {
+        transport.remoteBaseUrl = null;
+        const lanInfo = await transport.detectLanServer();
+        if (lanInfo) {
+          badge.className = 'network-badge lan-ready';
+          badgeTxt.textContent = 'Servidor Wi-Fi Local Ativo';
+        } else {
+          badge.className = 'network-badge';
+          badgeTxt.textContent = 'Sem servidor local (use Servidor Online ou Offline)';
+        }
+      }
+    });
+
     $('btn-create-lan').addEventListener('click', async () => {
       window.SFX.playTap();
-      const lanInfo = await transport.detectLanServer();
+      const lanInfo = await applySelectedServerMode();
       if (!lanInfo) {
-        showToast('Abra INICIAR_JOGO_OFFLINE.bat no PC para criar Sala Wi-Fi 1-QR, ou use o Modo P2P Direto abaixo!');
+        showToast('Servidor local não encontrado! Mude para "🌐 Servidor Online" acima.');
         return;
       }
       const profile = getPlayerProfile();
@@ -1069,6 +1100,7 @@
         return;
       }
       window.SFX.playTap();
+      await applySelectedServerMode();
       const profile = getPlayerProfile();
       const isSpectator = $('chk-tv-spectator').checked;
       transport.joinLanRoom({

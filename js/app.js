@@ -248,8 +248,15 @@
         if (pub.phase === 'ROUND_RESULT' || pub.phase === 'GAME_OVER') {
           window.SFX.playWinRound();
         } else if (pub.phase === 'JUDGING' && transport.mode === 'pass') {
-          // Na hora do julgamento no modo Passa o Celular, passa para o F.D.P. da rodada!
-          triggerPassPrivacyScreen(pub.judgeId, pub.judgeName, '👑 Você é o F.D.P. da vez! Hora de virar e julgar!');
+          if (pub.settings.votingMode) {
+            const firstVoter = pub.players.find((p) => !p.isBot && !p.isSpectator);
+            if (firstVoter) {
+              triggerPassPrivacyScreen(firstVoter.id, firstVoter.name, '🗳️ Sua vez de votar na melhor resposta!');
+            }
+          } else {
+            // Na hora do julgamento no modo Passa o Celular, passa para o F.D.P. da rodada!
+            triggerPassPrivacyScreen(pub.judgeId, pub.judgeName, '👑 Você é o F.D.P. da vez! Hora de virar e julgar!');
+          }
         }
       }
 
@@ -292,18 +299,30 @@
   // Controle de Turnos no Modo "Passa o Celular" (1 Aparelho)
   // ==========================================================================
   function setupPassAndPlayTurnQueue(pub) {
-    const nonJudges = pub.players.filter((p) => !p.isBot && !p.isSpectator && p.id !== pub.judgeId);
-    if (nonJudges.length > 0) {
-      const next = nonJudges[0];
+    const candidates = pub.settings.votingMode
+      ? pub.players.filter((p) => !p.isBot && !p.isSpectator)
+      : pub.players.filter((p) => !p.isBot && !p.isSpectator && p.id !== pub.judgeId);
+    if (candidates.length > 0) {
+      const next = candidates[0];
       triggerPassPrivacyScreen(next.id, next.name, 'Sua vez de escolher suas cartas secretas!');
     }
   }
 
   function advancePassAndPlayPlayer(pub) {
-    const nonJudges = pub.players.filter((p) => !p.isBot && !p.isSpectator && p.id !== pub.judgeId);
-    const pending = nonJudges.find((p) => !p.hasSubmitted);
+    const candidates = pub.settings.votingMode
+      ? pub.players.filter((p) => !p.isBot && !p.isSpectator)
+      : pub.players.filter((p) => !p.isBot && !p.isSpectator && p.id !== pub.judgeId);
+    const pending = candidates.find((p) => !p.hasSubmitted);
     if (pending) {
       triggerPassPrivacyScreen(pending.id, pending.name, 'Sua vez de escolher suas cartas secretas!');
+    }
+  }
+
+  function advancePassAndPlayVoter(pub) {
+    const votedSet = new Set(pub.votedPlayerIds || []);
+    const pending = pub.players.find((p) => !p.isBot && !p.isSpectator && !votedSet.has(p.id));
+    if (pending) {
+      triggerPassPrivacyScreen(pending.id, pending.name, '🗳️ Sua vez de votar na melhor resposta!');
     }
   }
 
@@ -1362,16 +1381,27 @@
       if (!res.ok) showToast(res.error);
     });
 
+    const resetLocalRoomUIState = () => {
+      state.publicState = null;
+      state.privateState = { hand: [], mySubmission: null };
+      state.selectedCardIds = [];
+      state.blankTexts = {};
+      state.selectedWinningSubId = null;
+      state.lastPhase = null;
+      state.lastRoundNumber = 0;
+      state.passCurrentPlayerId = null;
+    };
+
     $('btn-leave-lobby').addEventListener('click', () => {
       transport.cleanupConnections();
-      state.publicState = null;
+      resetLocalRoomUIState();
       showScreen('screen-home');
     });
 
     $('btn-game-leave').addEventListener('click', () => {
       if (confirm('Sair da partida atual e voltar ao menu inicial?')) {
         transport.cleanupConnections();
-        state.publicState = null;
+        resetLocalRoomUIState();
         $('pass-privacy-overlay').classList.add('hidden');
         showScreen('screen-home');
       }
@@ -1499,6 +1529,12 @@
             },
             myId
           );
+          if (transport.mode === 'pass' && transport.engine) {
+            const updatedPub = transport.engine.getPublicState();
+            if (updatedPub.phase === 'JUDGING') {
+              advancePassAndPlayVoter(updatedPub);
+            }
+          }
         }
         return;
       }
@@ -1782,8 +1818,12 @@
     if (lanInfo) {
       state.lanAvailable = true;
       badge.className = 'network-badge lan-ready';
-      const ipLabel = lanInfo.ips && lanInfo.ips[0] ? `${lanInfo.ips[0].address}:${lanInfo.port}` : 'Ativo';
-      badgeTxt.textContent = `Servidor Wi-Fi Offline Ativo (${ipLabel})`;
+      if (lanInfo.serverMode === 'online') {
+        badgeTxt.textContent = 'Servidor Online Ativo (4G / Qualquer Rede)';
+      } else {
+        const ipLabel = lanInfo.ips && lanInfo.ips[0] ? `${lanInfo.ips[0].address}:${lanInfo.port}` : 'Ativo';
+        badgeTxt.textContent = `Servidor Wi-Fi Ativo (${ipLabel})`;
+      }
     } else {
       badge.className = 'network-badge';
       badgeTxt.textContent = 'Modo App Offline Ativo (P2P Direto ou 1 Celular)';

@@ -349,7 +349,13 @@ function handleWsMessage(client, rawText) {
   // 4. Mensagem de um Jogador -> Host da Sala
   if (msg.type === 'to_host') {
     const room = rooms.get(client.roomCode);
-    if (!room) return;
+    if (!room) {
+      wsSend(client, {
+        type: 'host_msg',
+        payload: { kind: 'action_error', message: 'Sala não encontrada no servidor. Recarregue a página.' }
+      });
+      return;
+    }
     room.lastActivity = Date.now();
     const hostClient = room.clients.get(room.hostClientId);
     if (hostClient) {
@@ -357,6 +363,11 @@ function handleWsMessage(client, rawText) {
         type: 'from_peer',
         fromPlayerId: client.playerId,
         payload: msg.payload
+      });
+    } else {
+      wsSend(client, {
+        type: 'host_msg',
+        payload: { kind: 'action_error', message: 'Aguardando o criador da sala reconectar...' }
       });
     }
     return;

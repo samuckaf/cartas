@@ -143,9 +143,12 @@
     removePlayer(playerId) {
       const idx = this.players.findIndex((p) => p.id === playerId);
       if (idx === -1) return;
-      const wasJudge = this.getActiveHumanPlayers()[this.judgeIndex]?.id === playerId;
+      const wasJudge = !this.settings.votingMode && this.getActiveHumanPlayers()[this.judgeIndex]?.id === playerId;
       this.players.splice(idx, 1);
       this.submissions = this.submissions.filter((s) => s.playerId !== playerId);
+      if (this.votes && this.votes[playerId]) {
+        delete this.votes[playerId];
+      }
 
       if (this.phase !== 'LOBBY') {
         const humans = this.getActiveHumanPlayers();
@@ -156,8 +159,17 @@
           this.judgeIndex = this.judgeIndex % humans.length;
           this.startNextRound(false);
           return;
-        } else {
+        } else if (this.phase === 'CHOOSING') {
           this.checkAllSubmitted();
+        } else if (this.phase === 'JUDGING' && this.settings.votingMode) {
+          if (this.submissions.length === 0) {
+            this.startNextRound(false);
+            return;
+          }
+          if (Object.keys(this.votes || {}).length >= humans.length) {
+            this.finishVoting();
+            return;
+          }
         }
       }
       this.emitState();

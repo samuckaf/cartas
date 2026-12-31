@@ -7,7 +7,7 @@
  */
 
 (function (global) {
-  const HAND_SIZE = 10;
+  const HAND_SIZE = 6;
   const BOT_ID = '__chaos_bot__';
 
   function shuffleArray(arr) {
@@ -249,7 +249,10 @@
 
     drawWhiteCard() {
       if (this.whiteDeck.length === 0) {
-        return null;
+        if (this.whiteDiscard.length === 0) return null;
+        // Só começa a repetir quando todas as cartas do baralho já tiverem sido usadas!
+        this.whiteDeck = shuffleArray(this.whiteDiscard);
+        this.whiteDiscard = [];
       }
       const raw = this.whiteDeck.pop();
       if (!raw) return null;
@@ -386,7 +389,10 @@
           if (c) botCards.push({ id: c.id, instanceId: c.instanceId, text: c.text, isBlank: false });
         }
         if (botCards.length > 0) {
-          this.submissions.push({
+          // Toda vez que o jogador usa carta(s), já recebe nova(s) para manter a mão com 6 cartas
+      this.replenishPlayerHand(player, HAND_SIZE);
+
+      this.submissions.push({
             subId: uid('sub'),
             playerId: BOT_ID,
             cards: botCards,
@@ -550,6 +556,9 @@
         }
         return true;
       });
+
+      // Toda vez que o jogador usa carta(s), já recebe nova(s) para manter a mão com 6 cartas
+      this.replenishPlayerHand(player, HAND_SIZE);
 
       this.submissions.push({
         subId: uid('sub'),

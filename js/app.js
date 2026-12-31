@@ -904,7 +904,7 @@
     const canAdvance = transport.isHost || isJudge;
     if (canAdvance) {
       $('game-action-bar').classList.remove('hidden');
-      $('selection-preview-line').textContent = 'Todo mundo já comprou até ter 10 cartas de novo!';
+      $('selection-preview-line').textContent = 'Todo mundo já comprou até ter 6 cartas de novo!';
       $('btn-primary-game-action').innerHTML = `${ms('arrow_forward')} PRÓXIMA RODADA`;
       $('btn-primary-game-action').onclick = () => {
         transport.sendAction({ actionType: 'next_round' }, getEffectiveMyPlayerId());

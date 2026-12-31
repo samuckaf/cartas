@@ -96,6 +96,67 @@ select {
   color: var(--accent-gold);
 }
 
+/* Alinhamento centralizado de ícones em botões, títulos, badges e textos */
+.btn,
+.tab-btn,
+.icon-btn,
+.score-btn,
+.room-chip,
+.status-pill,
+.timer-pill,
+.winner-badge,
+.card-pill-article,
+.card-pill-draw,
+.pack-title-line > span:first-child,
+.judge-text,
+.hall-title,
+.modal-header h3,
+.rules-content h4,
+.mode-header h2,
+.qr-instructions h3,
+.submitted-panel h3,
+.judging-header h3,
+.checkbox-row > span,
+.setting-item label,
+.player-lobby-card .p-tag,
+.subtle-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.checkbox-row {
+  align-items: center;
+}
+
+.checkbox-row > span,
+.setting-item label,
+.pack-title-line > span:first-child,
+.hall-title,
+.rules-content h4,
+.modal-header h3,
+.player-lobby-card .p-tag,
+.subtle-hint {
+  justify-content: flex-start;
+}
+
+.btn {
+  text-align: center;
+  line-height: 1.2;
+}
+
+.btn .material-symbols-outlined,
+.tab-btn .material-symbols-outlined,
+.score-btn .material-symbols-outlined,
+.timer-pill .material-symbols-outlined,
+.winner-badge .material-symbols-outlined,
+.status-pill .material-symbols-outlined,
+.judge-text .material-symbols-outlined {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
 /* ==========================================================================
    SCREENS LAYOUT
    ========================================================================== */

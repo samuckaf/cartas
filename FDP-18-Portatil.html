@@ -108,6 +108,67 @@ select {
   color: var(--accent-gold);
 }
 
+/* Alinhamento centralizado de ícones em botões, títulos, badges e textos */
+.btn,
+.tab-btn,
+.icon-btn,
+.score-btn,
+.room-chip,
+.status-pill,
+.timer-pill,
+.winner-badge,
+.card-pill-article,
+.card-pill-draw,
+.pack-title-line > span:first-child,
+.judge-text,
+.hall-title,
+.modal-header h3,
+.rules-content h4,
+.mode-header h2,
+.qr-instructions h3,
+.submitted-panel h3,
+.judging-header h3,
+.checkbox-row > span,
+.setting-item label,
+.player-lobby-card .p-tag,
+.subtle-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.checkbox-row {
+  align-items: center;
+}
+
+.checkbox-row > span,
+.setting-item label,
+.pack-title-line > span:first-child,
+.hall-title,
+.rules-content h4,
+.modal-header h3,
+.player-lobby-card .p-tag,
+.subtle-hint {
+  justify-content: flex-start;
+}
+
+.btn {
+  text-align: center;
+  line-height: 1.2;
+}
+
+.btn .material-symbols-outlined,
+.tab-btn .material-symbols-outlined,
+.score-btn .material-symbols-outlined,
+.timer-pill .material-symbols-outlined,
+.winner-badge .material-symbols-outlined,
+.status-pill .material-symbols-outlined,
+.judge-text .material-symbols-outlined {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
 /* ==========================================================================
    SCREENS LAYOUT
    ========================================================================== */
@@ -2077,7 +2138,7 @@ select {
           <div id="my-submitted-preview" class="submitted-cards-row"></div>
         </div>
 
-        <!-- Visão da SUA MÃO DE 10 CARTAS BRANCAS -->
+        <!-- Visão da SUA MÃO DE 6 CARTAS BRANCAS -->
         <div id="my-hand-section" class="hand-section">
           <div class="hand-header">
             <h3 id="hand-instruction">Sua Mão Secreta (Escolha 1 carta)</h3>
@@ -2389,7 +2450,7 @@ select {
       <div class="rules-content">
         <h4><span class="material-symbols-outlined">local_fire_department</span> Como funciona o jogo?</h4>
         <ul>
-          <li>Cada jogador começa com <strong>10 Cartas Brancas</strong> na mão.</li>
+          <li>Cada jogador começa com <strong>6 Cartas Brancas</strong> na mão.</li>
           <li>A cada rodada, um jogador é o <strong>F.D.P. da vez (Juiz)</strong> e lê a <strong>Carta Preta</strong> em voz alta.</li>
           <li>Todos os outros escolhem no próprio celular a carta branca (ou 2/3 cartas, na ordem!) mais absurda, pesada ou engraçada para completar a frase.</li>
           <li>O sistema embaralha todas as respostas anonimamente. O <strong>F.D.P. da vez</strong> vira uma por uma para todos lerem juntos e escolhe a campeã (+1 ponto!).</li>
@@ -3614,7 +3675,7 @@ select {
  */
 
 (function (global) {
-  const HAND_SIZE = 10;
+  const HAND_SIZE = 6;
   const BOT_ID = '__chaos_bot__';
 
   function shuffleArray(arr) {
@@ -3856,7 +3917,10 @@ select {
 
     drawWhiteCard() {
       if (this.whiteDeck.length === 0) {
-        return null;
+        if (this.whiteDiscard.length === 0) return null;
+        // Só começa a repetir quando todas as cartas do baralho já tiverem sido usadas!
+        this.whiteDeck = shuffleArray(this.whiteDiscard);
+        this.whiteDiscard = [];
       }
       const raw = this.whiteDeck.pop();
       if (!raw) return null;
@@ -3993,7 +4057,10 @@ select {
           if (c) botCards.push({ id: c.id, instanceId: c.instanceId, text: c.text, isBlank: false });
         }
         if (botCards.length > 0) {
-          this.submissions.push({
+          // Toda vez que o jogador usa carta(s), já recebe nova(s) para manter a mão com 6 cartas
+      this.replenishPlayerHand(player, HAND_SIZE);
+
+      this.submissions.push({
             subId: uid('sub'),
             playerId: BOT_ID,
             cards: botCards,
@@ -4157,6 +4224,9 @@ select {
         }
         return true;
       });
+
+      // Toda vez que o jogador usa carta(s), já recebe nova(s) para manter a mão com 6 cartas
+      this.replenishPlayerHand(player, HAND_SIZE);
 
       this.submissions.push({
         subId: uid('sub'),
@@ -6328,7 +6398,7 @@ select {
     const canAdvance = transport.isHost || isJudge;
     if (canAdvance) {
       $('game-action-bar').classList.remove('hidden');
-      $('selection-preview-line').textContent = 'Todo mundo já comprou até ter 10 cartas de novo!';
+      $('selection-preview-line').textContent = 'Todo mundo já comprou até ter 6 cartas de novo!';
       $('btn-primary-game-action').innerHTML = `${ms('arrow_forward')} PRÓXIMA RODADA`;
       $('btn-primary-game-action').onclick = () => {
         transport.sendAction({ actionType: 'next_round' }, getEffectiveMyPlayerId());

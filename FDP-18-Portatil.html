@@ -50,9 +50,6 @@ body {
   width: 100%;
   min-height: 100dvh;
   background-color: var(--bg-deep);
-  background-image:
-    radial-gradient(circle at 18% 0%, rgba(239, 68, 68, 0.14), transparent 42%),
-    radial-gradient(circle at 88% 100%, rgba(245, 158, 11, 0.08), transparent 40%);
   color: var(--text-main);
   font-family: 'Inter', 'Helvetica Neue', Helvetica, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   overflow-x: hidden;
@@ -260,7 +257,6 @@ select {
   display: flex;
   align-items: flex-start;
   text-align: left;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
 }
 
 .mini-black {
@@ -326,7 +322,6 @@ select {
 
 .network-badge.lan-ready .dot {
   background: var(--accent-green);
-  box-shadow: 0 0 8px var(--accent-green);
 }
 
 /* ==========================================================================
@@ -337,7 +332,6 @@ select {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-panel);
   padding: 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .field-label {
@@ -415,6 +409,22 @@ select {
   border-color: var(--accent-red);
 }
 
+.select-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px 18px;
+  cursor: pointer;
+}
+
+.select-input:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .code-input {
   text-transform: uppercase;
   letter-spacing: 0.16em;
@@ -464,9 +474,8 @@ select {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #ef4444, #dc2626);
+  background: var(--accent-red);
   color: #ffffff;
-  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.34);
 }
 
 .btn-secondary {
@@ -522,8 +531,8 @@ select {
 }
 
 .mode-card.primary-mode {
-  border-color: rgba(239, 68, 68, 0.55);
-  background: linear-gradient(180deg, rgba(239, 68, 68, 0.08) 0%, var(--bg-panel) 60%);
+  border-color: var(--border-strong);
+  background: var(--bg-panel);
 }
 
 .mode-tag {
@@ -651,6 +660,54 @@ select {
   gap: 12px;
 }
 
+/* Painéis expansíveis (details/summary) na tela de configurações */
+.lobby-collapsible {
+  padding: 0;
+  overflow: hidden;
+}
+
+.collapse-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 800;
+  font-size: 0.98rem;
+}
+
+.collapse-summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapse-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.collapse-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.collapse-arrow {
+  transition: transform 0.18s ease;
+  color: var(--text-muted);
+}
+
+.lobby-collapsible[open] .collapse-arrow {
+  transform: rotate(180deg);
+}
+
+.collapse-body {
+  padding: 0 16px 16px;
+}
+
 .qr-svg-box {
   width: 196px;
   height: 196px;
@@ -658,7 +715,6 @@ select {
   background: #ffffff;
   padding: 8px;
   border-radius: 14px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
 }
 
 .qr-svg-box svg {
@@ -957,13 +1013,10 @@ select {
 }
 
 .black-card {
-  background: linear-gradient(160deg, #131318 0%, #070709 100%);
+  background: #0c0c0f;
   color: #ffffff;
   border: 2px solid #2e2e3a;
   min-height: 185px;
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .card-top-badges {
@@ -1107,7 +1160,6 @@ select {
   min-height: 148px;
   padding: 14px 14px 11px;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38);
   text-align: left;
 }
 
@@ -1134,16 +1186,13 @@ select {
 }
 
 .white-card.wildcard {
-  background: linear-gradient(145deg, #fffbeb, #fef3c7);
+  background: #fef3c7;
   border: 2.5px dashed #d97706;
 }
 
 .white-card.selected {
   border-color: var(--accent-red);
-  transform: translateY(-4px);
-  box-shadow:
-    0 0 0 3px rgba(239, 68, 68, 0.35),
-    0 14px 26px rgba(0, 0, 0, 0.55);
+  transform: translateY(-2px);
 }
 
 .pick-order-badge {
@@ -1156,7 +1205,6 @@ select {
   font-weight: 900;
   padding: 3px 9px;
   border-radius: 999px;
-  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.5);
 }
 
 /* PAINÉIS DE ESPERA DO JUIZ E RESPOSTA ENVIADA */
@@ -1256,7 +1304,6 @@ select {
   background: var(--card-white-bg);
   color: var(--card-white-ink);
   border: 3px solid #d4d4d8;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   animation: flipReveal 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
@@ -1273,9 +1320,6 @@ select {
 
 .submission-card.revealed.selected-winner {
   border-color: var(--accent-red);
-  box-shadow:
-    0 0 0 4px rgba(239, 68, 68, 0.35),
-    0 14px 30px rgba(0, 0, 0, 0.6);
 }
 
 .sub-answers-list {
@@ -1513,7 +1557,6 @@ select {
   border: 2px solid var(--accent-red);
   border-radius: 22px;
   padding: 28px 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
 }
 
 .privacy-icon {
@@ -1566,10 +1609,9 @@ select {
   max-height: 88dvh;
   overflow-y: auto;
   background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   border-radius: 20px;
-  padding: 18px 16px calc(18px + var(--safe-bottom));
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+  padding: 22px 20px calc(22px + var(--safe-bottom));
 }
 
 .modal-sheet.modal-lg {
@@ -1580,25 +1622,27 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .modal-header h3 {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
 }
 
 .modal-desc {
-  margin: 0 0 12px;
-  font-size: 0.86rem;
+  margin: 0 0 14px;
+  font-size: 0.88rem;
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .scoreboard-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .score-row {
@@ -1606,7 +1650,8 @@ select {
   align-items: center;
   justify-content: space-between;
   background: var(--bg-elevated);
-  padding: 10px 14px;
+  border: 1px solid var(--border-subtle);
+  padding: 12px 14px;
   border-radius: 12px;
   font-weight: 800;
 }
@@ -1617,13 +1662,28 @@ select {
 }
 
 .qr-modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
   text-align: center;
 }
 
+.qr-share-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .mono-url {
-  font-family: monospace;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #fde047;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   word-break: break-all;
 }
 
@@ -1774,7 +1834,6 @@ select {
   bottom: 80px;
   font-size: 2.1rem;
   animation: floatUp 2.1s ease-out forwards;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
 }
 
 @keyframes floatUp {
@@ -1813,7 +1872,6 @@ select {
   border-radius: 12px;
   font-size: 0.86rem;
   font-weight: 700;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
   text-align: center;
 }
 
@@ -1827,10 +1885,10 @@ select {
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- ====================================================================
-       TELA 1: HOME / MENU INICIAL
+       TELA 1: HOME / MENU INICIAL (LIMPA: JOGAR, REGRAS, INSTALAR)
        ==================================================================== -->
   <main id="screen-home" class="screen active">
-    <div class="home-shell">
+    <div class="home-shell" style="justify-content: center; min-height: 100dvh;">
       <header class="brand-hero">
         <div class="age-pill">ALERTA HUMOR ÁCIDO · 18+</div>
         <div class="hero-cards-deco" aria-hidden="true">
@@ -1841,9 +1899,42 @@ select {
         <p class="brand-subtitle">Foi De Propósito · <span>Sexo &amp; Outros Vícios</span></p>
         <div id="network-badge" class="network-badge checking">
           <span class="dot"></span>
-          <span id="network-badge-text">Verificando modo offline...</span>
+          <span id="network-badge-text">Verificando conexão...</span>
         </div>
       </header>
+
+      <div class="mode-actions" style="gap: 12px;">
+        <button type="button" id="btn-home-play" class="btn btn-primary btn-lg btn-block">
+          <span class="material-symbols-outlined">play_arrow</span> JOGAR
+        </button>
+        <button type="button" id="btn-open-rules" class="btn btn-outline btn-lg btn-block">
+          <span class="material-symbols-outlined">menu_book</span> REGRAS
+        </button>
+        <button type="button" id="btn-install-pwa" class="btn btn-secondary btn-lg btn-block hidden">
+          <span class="material-symbols-outlined">install_mobile</span> INSTALAR APP
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ====================================================================
+       TELA 1B: ESCOLHER MODO (ONLINE / OFFLINE) + CRIAR OU ENTRAR EM SALA
+       ==================================================================== -->
+  <section id="screen-play" class="screen">
+    <div class="app-topbar">
+      <button type="button" id="btn-back-home" class="icon-btn" title="Voltar"><span class="material-symbols-outlined">arrow_back</span></button>
+      <div class="room-pill-wrap">
+        <span class="room-pill-label">JOGAR</span>
+      </div>
+      <div style="width: 40px;"></div>
+    </div>
+
+    <div class="home-shell" style="padding-top: 12px;">
+      <!-- Seletor Direto no Topo: Online vs Offline -->
+      <div class="custom-type-tabs" style="margin-bottom: 4px;">
+        <button type="button" id="btn-switch-online" class="tab-btn active"><span class="material-symbols-outlined">language</span> Online</button>
+        <button type="button" id="btn-switch-offline" class="tab-btn"><span class="material-symbols-outlined">wifi_off</span> Offline</button>
+      </div>
 
       <!-- Card de Perfil Rápido (Apelido + Avatar) -->
       <section class="panel profile-card">
@@ -1862,52 +1953,57 @@ select {
         <div id="avatar-strip" class="avatar-strip"></div>
       </section>
 
-      <!-- Seletor Direto: Online / Wi-Fi vs Offline -->
-      <div class="custom-type-tabs" style="margin-bottom: 4px;">
-        <button type="button" id="btn-switch-online" class="tab-btn active"><span class="material-symbols-outlined">language</span> Modo Online / Wi-Fi</button>
-        <button type="button" id="btn-switch-offline" class="tab-btn"><span class="material-symbols-outlined">wifi_off</span> Modo Offline</button>
-      </div>
-
       <!-- Modos de Jogo -->
       <section class="modes-stack">
-        <!-- MODO ONLINE / WI-FI: Vários Celulares -->
-        <div id="panel-mode-online" class="panel mode-card primary-mode">
-          <div class="mode-header">
-            <span class="mode-tag">VÁRIOS CELULARES · MESMO WI-FI OU ONLINE</span>
-            <h2><span class="material-symbols-outlined">smartphone</span> Sala Multi-Celular</h2>
-            <p id="lan-mode-desc">
-              Escolha <strong>Servidor Online</strong> para jogar cada um no seu 4G/internet, ou <strong>Rede Local</strong> no mesmo Wi-Fi.
-            </p>
-          </div>
-          <div class="mode-actions">
-            <select id="sel-online-server" class="select-input" style="margin-bottom: 4px;">
-              <option value="online">Servidor Online (Qualquer internet / 4G)</option>
-              <option value="local">Rede Local / Wi-Fi (Mesma internet)</option>
-            </select>
-            <button type="button" id="btn-create-lan" class="btn btn-primary btn-lg">
-              <span class="material-symbols-outlined">qr_code_2</span> Criar Sala com QR Code
-            </button>
-            <div class="join-inline">
-              <input
-                type="text"
-                id="input-join-code"
-                class="text-input code-input"
-                maxlength="4"
-                placeholder="CÓDIGO"
-                autocomplete="off"
-              />
-              <button type="button" id="btn-join-lan" class="btn btn-secondary">
-                Entrar na Sala
-              </button>
+        <!-- MODO ONLINE: Criar Sala ou Entrar em uma Sala -->
+        <div id="panel-mode-online" class="modes-stack">
+          <div class="panel mode-card primary-mode">
+            <div class="mode-header">
+              <span class="mode-tag">VÁRIOS CELULARES</span>
+              <h2><span class="material-symbols-outlined">add_circle</span> Criar Sala</h2>
+              <p id="lan-mode-desc">
+                Escolha <strong>Servidor Online</strong> para jogar cada um no seu 4G/internet, ou <strong>Rede Local</strong> no mesmo Wi-Fi.
+              </p>
             </div>
-            <button type="button" id="btn-scan-room-qr" class="btn btn-outline btn-sm">
-              <span class="material-symbols-outlined">photo_camera</span> Escanear QR Code da Sala
-            </button>
-            <video id="home-qr-video" class="qr-video hidden" playsinline muted></video>
-            <label class="checkbox-row" id="tv-mode-row">
-              <input type="checkbox" id="chk-tv-spectator" />
-              <span><span class="material-symbols-outlined">tv</span> Modo Mesa/TV (este aparelho só mostra a mesa, não recebe cartas)</span>
-            </label>
+            <div class="mode-actions">
+              <select id="sel-online-server" class="select-input" style="margin-bottom: 4px;">
+                <option value="online">Servidor Online (Qualquer internet / 4G)</option>
+                <option value="local">Rede Local / Wi-Fi (Mesma internet)</option>
+              </select>
+              <button type="button" id="btn-create-lan" class="btn btn-primary btn-lg">
+                <span class="material-symbols-outlined">settings</span> Criar Sala (Configurações)
+              </button>
+              <label class="checkbox-row" id="tv-mode-row">
+                <input type="checkbox" id="chk-tv-spectator" />
+                <span><span class="material-symbols-outlined">tv</span> Modo Mesa/TV (só mostra a mesa, não recebe cartas)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel mode-card">
+            <div class="mode-header">
+              <h2><span class="material-symbols-outlined">login</span> Entrar em uma Sala</h2>
+              <p>Digite o código de 4 letras ou escaneie o QR Code da sala.</p>
+            </div>
+            <div class="mode-actions">
+              <div class="join-inline">
+                <input
+                  type="text"
+                  id="input-join-code"
+                  class="text-input code-input"
+                  maxlength="4"
+                  placeholder="CÓDIGO"
+                  autocomplete="off"
+                />
+                <button type="button" id="btn-join-lan" class="btn btn-secondary">
+                  Entrar na Sala
+                </button>
+              </div>
+              <button type="button" id="btn-scan-room-qr" class="btn btn-outline btn-sm">
+                <span class="material-symbols-outlined">photo_camera</span> Ler QR Code
+              </button>
+              <video id="home-qr-video" class="qr-video hidden" playsinline muted></video>
+            </div>
           </div>
         </div>
 
@@ -1948,21 +2044,15 @@ select {
         </div>
       </section>
 
-      <!-- Ferramentas Extras: Editor de Cartas, Regras, Compartilhar e Instalar PWA -->
+      <!-- Ferramentas Extras -->
       <footer class="home-footer-actions">
         <button type="button" id="btn-open-custom-cards" class="btn btn-ghost">
           <span class="material-symbols-outlined">edit_note</span> Criar Cartas (<span id="custom-cards-count">0</span>)
         </button>
-        <button type="button" id="btn-open-rules" class="btn btn-ghost">
-          <span class="material-symbols-outlined">menu_book</span> Regras F.D.P.
-        </button>
         
-        <button type="button" id="btn-install-pwa" class="btn btn-ghost hidden">
-          <span class="material-symbols-outlined">install_mobile</span> Instalar App
-        </button>
       </footer>
     </div>
-  </main>
+  </section>
 
   <!-- ====================================================================
        TELA 2: LOBBY DA SALA (CONFIGURAÇÃO + QR CODE + JOGADORES CONECTADOS)
@@ -1970,39 +2060,15 @@ select {
   <section id="screen-lobby" class="screen">
     <div class="app-topbar">
       <button type="button" id="btn-leave-lobby" class="icon-btn" title="Sair da sala"><span class="material-symbols-outlined">close</span></button>
-      <div class="room-pill-wrap">
+      <button type="button" id="btn-lobby-qr" class="room-chip" title="Conectar amigos (QR Code / Link)">
         <span class="room-pill-label">SALA</span>
         <strong id="lobby-room-code" class="room-pill-code">----</strong>
-      </div>
+        <span class="qr-mini-icon">QR</span>
+      </button>
       <button type="button" id="btn-toggle-sound-lobby" class="icon-btn" title="Som"><span class="material-symbols-outlined">volume_up</span></button>
     </div>
 
     <div class="lobby-scroll">
-      <!-- Painel QR Code para conectar outros celulares -->
-      <div id="lobby-qr-panel" class="panel qr-invite-panel">
-        <div class="qr-box-wrap">
-          <div id="lobby-qr-svg" class="qr-svg-box"></div>
-        </div>
-        <div class="qr-instructions">
-          <h3>Conectar Amigos pelo Celular</h3>
-          <p id="lobby-join-hint">
-            Conectem os celulares no mesmo Wi-Fi/Roteador e apontem a câmera para o QR Code acima!
-          </p>
-          <div class="url-copy-box">
-            <code id="lobby-join-url">Gerando link da rede local...</code>
-            <button type="button" id="btn-copy-url" class="btn btn-sm btn-secondary">Copiar</button>
-          </div>
-          <div style="display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
-            <button type="button" id="btn-share-whatsapp" class="btn btn-sm btn-primary">
-              <span class="material-symbols-outlined">chat</span> Enviar Link no WhatsApp
-            </button>
-            <button type="button" id="btn-native-share" class="btn btn-sm btn-outline">
-              <span class="material-symbols-outlined">share</span> Compartilhar
-            </button>
-          </div>
-        </div>
-      </div>
-
       <!-- Botão de Pareamento P2P (visível apenas no modo P2P Direto sem PC) -->
       <div id="lobby-p2p-panel" class="panel qr-invite-panel hidden">
         <div class="qr-instructions">
@@ -2017,67 +2083,103 @@ select {
         </div>
       </div>
 
-      <!-- Lista de Amigos Conectados -->
-      <div class="panel">
-        <div class="section-title-row">
-          <h3>Jogadores na Roda (<span id="lobby-player-count">0</span>)</h3>
-          <span class="subtle-hint">Mín. 2 jogadores</span>
-        </div>
-        <div id="lobby-players-list" class="players-grid"></div>
-      </div>
-
-      <!-- Configurações de Pacotes e Regras (Editável pelo Host) -->
-      <div class="panel" id="lobby-settings-panel">
-        <div class="section-title-row">
-          <h3>Baralhos &amp; Expansões (+18)</h3>
-          <span id="deck-counter-badge" class="badge-red">+400 cartas</span>
-        </div>
-        <div id="packs-selector" class="packs-list"></div>
-
-        <div class="settings-grid">
-          <div class="setting-item">
-            <label for="sel-target-score">Meta de Pontos</label>
-            <select id="sel-target-score" class="select-input">
-              <option value="3">3 pontos (Rápida)</option>
-              <option value="5" selected>5 pontos (Oficial F.D.P.)</option>
-              <option value="7">7 pontos (Longa)</option>
-              <option value="10">10 pontos (Maratona)</option>
-              <option value="0">Infinito (Até cansar)</option>
-            </select>
+      <!-- Lista de Amigos Conectados (expansível) -->
+      <details class="panel lobby-collapsible" open>
+        <summary class="collapse-summary">
+          <span class="collapse-title"><span class="material-symbols-outlined">group</span> Jogadores na Roda (<span id="lobby-player-count">0</span>)</span>
+          <span class="collapse-right">
+            <span class="subtle-hint">Mín. 2</span>
+            <span class="material-symbols-outlined collapse-arrow">expand_more</span>
+          </span>
+        </summary>
+        <div class="collapse-body">
+          <div id="lobby-players-list" class="players-grid"></div>
+          <div id="lobby-profile-edit-row" class="join-inline" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); align-items: center;">
+            <button type="button" id="btn-lobby-avatar" class="avatar-picker-btn" title="Trocar emoji">😈</button>
+            <input
+              type="text"
+              id="input-lobby-name"
+              class="text-input"
+              maxlength="18"
+              placeholder="Mudar seu apelido na sala..."
+              autocomplete="off"
+            />
+            <button type="button" id="btn-save-lobby-name" class="btn btn-secondary">
+              Salvar
+            </button>
           </div>
-          <div class="setting-item">
-            <label for="sel-round-timer">Tempo por Rodada</label>
-            <select id="sel-round-timer" class="select-input">
-              <option value="0" selected>Sem limite</option>
-              <option value="45">45 segundos</option>
-              <option value="60">60 segundos</option>
-              <option value="90">90 segundos</option>
-            </select>
-          </div>
-          <div class="setting-item">
-            <label for="sel-wildcards"><span class="material-symbols-outlined">edit_note</span> Cartas Coringa ("Escreva na hora")</label>
-            <select id="sel-wildcards" class="select-input">
-              <option value="0">Nenhuma</option>
-              <option value="1">1 por jogador</option>
-              <option value="2" selected>2 por jogador (Muito Caos!)</option>
-              <option value="3">3 por jogador</option>
-            </select>
-          </div>
+          <p id="pass-lobby-edit-hint" class="subtle-hint hidden" style="margin: 10px 0 0;">
+            Toque em qualquer jogador acima para editar o nome ou emoji.
+          </p>
         </div>
+      </details>
 
-        <label class="checkbox-row" style="margin-top: 12px;">
-          <input type="checkbox" id="chk-chaos-bot" />
-          <span><span class="material-symbols-outlined">smart_toy</span> <strong>Tiozão do Caos (Bot)</strong> — joga 1 carta aleatória cega por rodada (humilhação se ele ganhar!)</span>
-        </label>
-        <label class="checkbox-row" style="margin-top: 10px;">
-          <input type="checkbox" id="chk-party-mode" />
-          <span><span class="material-symbols-outlined">sports_bar</span> <strong>Modo Festa / Prenda (+18)</strong> — exibe desafios e goles na tela quando o Bot vence ou no fim da rodada</span>
-        </label>
-        <label class="checkbox-row" style="margin-top: 10px;">
-          <input type="checkbox" id="chk-voting-mode" />
-          <span><span class="material-symbols-outlined">how_to_vote</span> <strong>Votação da Galera</strong> — todos votam na melhor resposta; a mais votada ganha o round e +1 ponto!</span>
-        </label>
-      </div>
+      <!-- Baralhos & Expansões (expansível) -->
+      <details class="panel lobby-collapsible" open>
+        <summary class="collapse-summary">
+          <span class="collapse-title"><span class="material-symbols-outlined">style</span> Baralhos &amp; Expansões (+18)</span>
+          <span class="collapse-right">
+            <span id="deck-counter-badge" class="badge-red">+400 cartas</span>
+            <span class="material-symbols-outlined collapse-arrow">expand_more</span>
+          </span>
+        </summary>
+        <div class="collapse-body">
+          <div id="packs-selector" class="packs-list" style="margin-bottom: 0;"></div>
+        </div>
+      </details>
+
+      <!-- Configurações da Partida (expansível) -->
+      <details class="panel lobby-collapsible" id="lobby-settings-panel" open>
+        <summary class="collapse-summary">
+          <span class="collapse-title"><span class="material-symbols-outlined">tune</span> Configurações da Partida</span>
+          <span class="material-symbols-outlined collapse-arrow">expand_more</span>
+        </summary>
+        <div class="collapse-body">
+          <div class="settings-grid">
+            <div class="setting-item">
+              <label for="sel-target-score">Meta de Pontos</label>
+              <select id="sel-target-score" class="select-input">
+                <option value="3">3 pontos (Rápida)</option>
+                <option value="5" selected>5 pontos (Oficial F.D.P.)</option>
+                <option value="7">7 pontos (Longa)</option>
+                <option value="10">10 pontos (Maratona)</option>
+                <option value="0">Infinito (Até cansar)</option>
+              </select>
+            </div>
+            <div class="setting-item">
+              <label for="sel-round-timer">Tempo por Rodada</label>
+              <select id="sel-round-timer" class="select-input">
+                <option value="0" selected>Sem limite</option>
+                <option value="45">45 segundos</option>
+                <option value="60">60 segundos</option>
+                <option value="90">90 segundos</option>
+              </select>
+            </div>
+            <div class="setting-item">
+              <label for="sel-wildcards"><span class="material-symbols-outlined">edit_note</span> Cartas Coringa ("Escreva na hora")</label>
+              <select id="sel-wildcards" class="select-input">
+                <option value="0">Nenhuma</option>
+                <option value="1" selected>1 por jogador</option>
+                <option value="2">2 por jogador (Muito Caos!)</option>
+                <option value="3">3 por jogador</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="checkbox-row" style="margin-top: 12px;">
+            <input type="checkbox" id="chk-chaos-bot" />
+            <span><span class="material-symbols-outlined">smart_toy</span> <strong>Tiozão do Caos (Bot)</strong> — joga 1 carta aleatória cega por rodada (humilhação se ele ganhar!)</span>
+          </label>
+          <label class="checkbox-row" style="margin-top: 10px;">
+            <input type="checkbox" id="chk-party-mode" />
+            <span><span class="material-symbols-outlined">sports_bar</span> <strong>Modo Festa / Prenda (+18)</strong> — exibe desafios e goles na tela quando o Bot vence ou no fim da rodada</span>
+          </label>
+          <label class="checkbox-row" style="margin-top: 10px;">
+            <input type="checkbox" id="chk-voting-mode" />
+            <span><span class="material-symbols-outlined">how_to_vote</span> <strong>Votação da Galera</strong> — todos votam na melhor resposta; a mais votada ganha o round e +1 ponto!</span>
+          </label>
+        </div>
+      </details>
     </div>
 
     <div class="sticky-bottom-bar">
@@ -2217,7 +2319,7 @@ select {
 
           <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
             <button type="button" id="btn-share-hall-whatsapp" class="btn btn-secondary" style="flex: 1;">
-              <span class="material-symbols-outlined">chat</span> Mandar no WhatsApp
+              <svg class="wa-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.94 1.38-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-2.99 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.9 2.15.07.15.12.31.02.51-.1.19-.15.31-.29.48-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.15.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.08.13.08.7-.16 1.38z"/></svg> Mandar no WhatsApp
             </button>
             <button type="button" id="btn-copy-hall" class="btn btn-outline" style="flex: 1;">
               <span class="material-symbols-outlined">content_copy</span> Copiar Resumo
@@ -2286,8 +2388,16 @@ select {
       <div id="ingame-qr-content" class="qr-modal-body">
         <div id="ingame-qr-svg" class="qr-svg-box"></div>
         <p id="ingame-qr-url" class="mono-url"></p>
-        <button type="button" id="btn-ingame-whatsapp" class="btn btn-primary btn-block" style="margin-top: 10px;">
-          <span class="material-symbols-outlined">chat</span> Mandar Convite no WhatsApp
+        <div id="ingame-share-row" class="qr-share-row">
+          <button type="button" id="btn-copy-url" class="btn btn-secondary">
+            <span class="material-symbols-outlined">content_copy</span> Copiar Link
+          </button>
+          <button type="button" id="btn-native-share" class="btn btn-outline">
+            <span class="material-symbols-outlined">share</span> Compartilhar
+          </button>
+        </div>
+        <button type="button" id="btn-ingame-whatsapp" class="btn btn-primary btn-block">
+          <svg class="wa-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.94 1.38-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-2.99 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.9 2.15.07.15.12.31.02.51-.1.19-.15.31-.29.48-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.15.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.08.13.08.7-.16 1.38z"/></svg> Mandar Convite no WhatsApp
         </button>
         <button type="button" id="btn-ingame-p2p-add" class="btn btn-primary btn-block hidden">
           + Parear Novo Celular via QR P2P
@@ -2417,7 +2527,8 @@ select {
         <button type="button" class="icon-btn" data-close-modal="modal-pass-setup"><span class="material-symbols-outlined">close</span></button>
       </div>
       <p class="modal-desc">Adicione os amigos que estão na mesa (mínimo 3, ou 2 + Bot do Caos):</p>
-      <div class="join-inline">
+      <div class="join-inline" style="align-items: center;">
+        <button type="button" id="btn-pass-new-avatar" class="avatar-picker-btn" title="Escolher emoji">😈</button>
         <input type="text" id="input-pass-new-name" class="text-input" maxlength="18" placeholder="Nome do amigo..." />
         <button type="button" id="btn-add-pass-player" class="btn btn-secondary">+ Adicionar</button>
       </div>
@@ -3745,7 +3856,7 @@ select {
         packs: ['proibidao', 'sexo_vicios', 'caos_absurdos', 'brasil_insalubre', 'amizade_toxica', 'historia_famosos', 'custom'],
         targetScore: 5, // 0 = infinito ("Até cansar")
         roundTimerSec: 0, // 0 = sem tempo, 45, 60, 90
-        blankWildcardsPerPlayer: 2, // cartas coringas "Escreva na hora!"
+        blankWildcardsPerPlayer: 1, // cartas coringas "Escreva na hora!"
         chaosBot: false, // Bot do Caos ("Tiozão Aleatório") — ativado automaticamente se só houver 2 humanos
         partyMode: false, // Modo Festa / Prenda (+18 Drinking Game)
         votingMode: false // Modo Votação da Galera (mais votado ganha o ponto)
@@ -3832,6 +3943,15 @@ select {
       const p = this.players.find((pl) => pl.id === playerId);
       if (!p) return;
       p.connected = Boolean(connected);
+      this.emitState();
+    }
+
+    updatePlayerProfile(playerId, name, avatar) {
+      const p = this.players.find((pl) => pl.id === playerId);
+      if (!p) return;
+      const cleanName = String(name || '').trim().slice(0, 18);
+      if (cleanName) p.name = cleanName;
+      if (avatar) p.avatar = String(avatar);
       this.emitState();
     }
 
@@ -4860,7 +4980,8 @@ select {
       ) {
         origin = `http://${this.lanIps[0].address}:${this.lanPort}`;
       }
-      return `${origin}${basePath}?sala=${encodeURIComponent(this.roomCode)}`;
+      const modeParam = this.remoteBaseUrl ? 'online' : 'local';
+      return `${origin}${basePath}?sala=${encodeURIComponent(this.roomCode)}&modo=${modeParam}`;
     }
 
     // ========================================================================
@@ -4952,6 +5073,10 @@ select {
             isHost: false,
             isSpectator: Boolean(action.isSpectator)
           });
+          break;
+        }
+        case 'update_profile': {
+          this.engine.updatePlayerProfile(fromPlayerId, action.name, action.avatar);
           break;
         }
         case 'submit_cards': {
@@ -5656,9 +5781,14 @@ select {
   }
 
   function showScreen(screenId) {
+    const target = $(screenId);
+    const alreadyActive = target && target.classList.contains('active');
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
-    $(screenId)?.classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    target?.classList.add('active');
+    // Só rola para o topo se realmente mudou de tela (evita jogar o Host pro topo ao mudar configurações!)
+    if (!alreadyActive) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }
 
   function openModal(id) {
@@ -5722,26 +5852,20 @@ select {
       $('game-room-label').textContent = `SALA ${info.roomCode}`;
 
       if (info.mode === 'lan') {
-        $('lobby-qr-panel').classList.remove('hidden');
         $('lobby-p2p-panel').classList.add('hidden');
         const joinUrl = transport.getShareableJoinUrl();
-        $('lobby-join-url').textContent = joinUrl;
         $('ingame-qr-url').textContent = joinUrl;
-        const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
-        $('lobby-join-hint').textContent = isOnline
-          ? 'Mande o link no WhatsApp ou peça pros amigos apontarem a câmera para o QR Code — funciona em qualquer internet ou 4G!'
-          : 'Conectem os celulares no mesmo Wi-Fi/Roteador e apontem a câmera para o QR Code acima!';
         $('ingame-qr-svg').classList.remove('hidden');
+        $('ingame-share-row')?.classList.remove('hidden');
         $('btn-ingame-whatsapp')?.classList.remove('hidden');
         $('btn-ingame-p2p-add').classList.add('hidden');
         try {
           const qrSvg = window.OfflineQR.renderQRCodeSVG(joinUrl);
-          $('lobby-qr-svg').innerHTML = qrSvg;
           $('ingame-qr-svg').innerHTML = qrSvg;
         } catch (_) {}
       } else if (info.mode === 'p2p') {
-        $('lobby-qr-panel').classList.add('hidden');
         $('ingame-qr-svg').classList.add('hidden');
+        $('ingame-share-row')?.classList.add('hidden');
         $('btn-ingame-whatsapp')?.classList.add('hidden');
         $('ingame-qr-url').textContent = 'Modo Conexão Direta P2P (Sem PC)';
         if (info.isHost) {
@@ -5755,7 +5879,6 @@ select {
         stopCameraScanner();
       } else {
         // Passa o celular
-        $('lobby-qr-panel').classList.add('hidden');
         $('lobby-p2p-panel').classList.add('hidden');
       }
 
@@ -5899,15 +6022,16 @@ select {
     const humanCount = pub.players.filter((p) => !p.isBot && !p.isSpectator).length;
     $('lobby-player-count').textContent = String(humanCount);
 
+    const isPassMode = transport.mode === 'pass';
     const playersHtml = pub.players
       .map((p) => {
         let tag = '';
         if (p.isHost) tag = `${ms('crown')} Criador`;
         else if (p.isSpectator) tag = `${ms('tv')} Mesa/TV`;
         else if (!p.connected) tag = `${ms('hourglass_empty')} Tela apagada`;
-        else tag = 'Pronto';
+        else tag = isPassMode && !p.isBot ? `${ms('edit')} Editar` : 'Pronto';
         return `
-          <div class="player-lobby-card ${p.connected ? '' : 'offline'}">
+          <div class="player-lobby-card ${p.connected ? '' : 'offline'}" data-edit-player="${isPassMode && !p.isBot ? escapeHtml(p.id) : ''}" style="${isPassMode && !p.isBot ? 'cursor: pointer;' : ''}">
             <span class="p-ava">${escapeHtml(p.avatar)}</span>
             <div class="p-info">
               <div class="p-name">${escapeHtml(p.name)}</div>
@@ -5918,6 +6042,21 @@ select {
       })
       .join('');
     $('lobby-players-list').innerHTML = playersHtml;
+
+    $('lobby-profile-edit-row')?.classList.toggle('hidden', isPassMode);
+    $('pass-lobby-edit-hint')?.classList.toggle('hidden', !isPassMode);
+
+    if (!isPassMode) {
+      const myLobbyInput = $('input-lobby-name');
+      const myLobbyAvatar = $('btn-lobby-avatar');
+      const me = pub.players.find((p) => p.id === transport.playerId);
+      if (myLobbyInput && document.activeElement !== myLobbyInput && me) {
+        myLobbyInput.value = me.name;
+      }
+      if (myLobbyAvatar && me) {
+        myLobbyAvatar.textContent = me.avatar || AVATARS[state.avatarIndex] || '😈';
+      }
+    }
 
     // Renderiza pacotes
     const customList = loadCustomCards();
@@ -5939,17 +6078,13 @@ select {
     const enabledSet = new Set(pub.settings.packs);
     const isHost = transport.isHost;
 
-    $('packs-selector').innerHTML = allPacks
-      .map((pk) => {
-        const checked = enabledSet.has(pk.id);
-        return `
-          <label class="pack-item ${checked ? 'checked' : ''}">
-            <input
-              type="checkbox"
-              data-pack-id="${pk.id}"
-              ${checked ? 'checked' : ''}
-              ${isHost ? '' : 'disabled'}
-            />
+    // Para quem ENTROU na sala (não-Host), mostra apenas a lista limpa dos pacotes ativos (sem checkboxes)
+    if (!isHost) {
+      $('packs-selector').innerHTML = allPacks
+        .filter((pk) => enabledSet.has(pk.id))
+        .map(
+          (pk) => `
+          <div class="pack-item checked" style="cursor: default;">
             <div class="pack-meta">
               <div class="pack-title-line">
                 <span>${ms(pk.icon || 'style')} ${escapeHtml(pk.name)}</span>
@@ -5957,10 +6092,33 @@ select {
               </div>
               <p class="pack-desc">${escapeHtml(pk.description)}</p>
             </div>
-          </label>
-        `;
-      })
-      .join('');
+          </div>
+        `
+        )
+        .join('');
+    } else {
+      $('packs-selector').innerHTML = allPacks
+        .map((pk) => {
+          const checked = enabledSet.has(pk.id);
+          return `
+            <label class="pack-item ${checked ? 'checked' : ''}">
+              <input
+                type="checkbox"
+                data-pack-id="${pk.id}"
+                ${checked ? 'checked' : ''}
+              />
+              <div class="pack-meta">
+                <div class="pack-title-line">
+                  <span>${ms(pk.icon || 'style')} ${escapeHtml(pk.name)}</span>
+                  <span class="pack-pill">${escapeHtml(pk.badge)}</span>
+                </div>
+                <p class="pack-desc">${escapeHtml(pk.description)}</p>
+              </div>
+            </label>
+          `;
+        })
+        .join('');
+    }
 
     // Contagem dinâmica de cartas ativas
     const bCount = window.FDP_CARDS.BLACK_CARDS.filter((c) => enabledSet.has(c.pack)).length;
@@ -6689,7 +6847,19 @@ select {
       renderAvatars();
     });
 
-    // Alternar entre Modo Online/Wi-Fi e Modo Offline na tela inicial
+    // Navegação Home -> Jogar
+    $('btn-home-play')?.addEventListener('click', () => {
+      window.SFX.playTap();
+      showScreen('screen-play');
+    });
+
+    $('btn-back-home')?.addEventListener('click', () => {
+      window.SFX.playTap();
+      stopCameraScanner();
+      showScreen('screen-home');
+    });
+
+    // Alternar entre Modo Online/Wi-Fi e Modo Offline na tela Jogar
     const setHomeMode = (mode) => {
       const isOnline = mode === 'online';
       $('btn-switch-online')?.classList.toggle('active', isOnline);
@@ -6780,10 +6950,12 @@ select {
         $('home-qr-video'),
         async (raw) => {
           let code = '';
+          let mode = null;
           try {
             if (raw.includes('?')) {
               const u = new URL(raw);
               code = (u.searchParams.get('sala') || '').toUpperCase().trim();
+              mode = u.searchParams.get('modo');
             } else if (/^[A-Za-z0-9]{3,6}$/.test(raw)) {
               code = raw.toUpperCase();
             }
@@ -6792,6 +6964,10 @@ select {
             if (match) code = match[1].toUpperCase();
           }
           if (code) {
+            if (mode === 'online' || mode === 'local') {
+              const sel = $('sel-online-server');
+              if (sel) sel.value = mode;
+            }
             $('input-join-code').value = code;
             showToast(`Sala ${code} lida! Entrando...`);
             await applySelectedServerMode();
@@ -6917,13 +7093,25 @@ select {
       closeModal('modal-p2p');
     });
 
-    // Modo 3: Passa o Celular (1 Aparelho)
+    // Modo 3: Passa o Celular (1 Aparelho) — com seletor de emoji e edição clicando no jogador
+    let passNewAvatarIdx = 0;
+    const updatePassNewAvatarBtn = () => {
+      const btn = $('btn-pass-new-avatar');
+      if (btn) btn.textContent = AVATARS[passNewAvatarIdx];
+    };
+    $('btn-pass-new-avatar')?.addEventListener('click', () => {
+      passNewAvatarIdx = (passNewAvatarIdx + 1) % AVATARS.length;
+      window.SFX.playTap();
+      updatePassNewAvatarBtn();
+    });
+
     const renderPassSetupChips = () => {
       $('pass-players-chips').innerHTML = state.passPlayersSetup
         .map(
           (pl, idx) => `
-          <span class="player-chip">
-            ${escapeHtml(pl.avatar)} ${escapeHtml(pl.name)}
+          <span class="player-chip" style="cursor: pointer;" data-edit-pass="${idx}" title="Clique para editar nome ou emoji">
+            <span data-cycle-pass-ava="${idx}" style="font-size: 1.15rem;">${escapeHtml(pl.avatar)}</span>
+            <span>${escapeHtml(pl.name)}</span>
             <button type="button" data-del-pass="${idx}">${ms('close')}</button>
           </span>
         `
@@ -6937,6 +7125,8 @@ select {
         state.passPlayersSetup[0].name = profile.name;
         state.passPlayersSetup[0].avatar = profile.avatar;
       }
+      passNewAvatarIdx = (state.passPlayersSetup.length) % AVATARS.length;
+      updatePassNewAvatarBtn();
       renderPassSetupChips();
       openModal('modal-pass-setup');
     });
@@ -6944,22 +7134,47 @@ select {
     $('btn-add-pass-player').addEventListener('click', () => {
       const name = $('input-pass-new-name').value.trim();
       if (!name) return;
-      const ava = AVATARS[state.passPlayersSetup.length % AVATARS.length];
+      const ava = AVATARS[passNewAvatarIdx];
       state.passPlayersSetup.push({
         id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         name,
         avatar: ava
       });
       $('input-pass-new-name').value = '';
+      passNewAvatarIdx = (passNewAvatarIdx + 1) % AVATARS.length;
+      updatePassNewAvatarBtn();
       renderPassSetupChips();
     });
 
     $('pass-players-chips').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-del-pass]');
-      if (!btn) return;
-      const idx = Number(btn.dataset.delPass);
-      state.passPlayersSetup.splice(idx, 1);
-      renderPassSetupChips();
+      const delBtn = e.target.closest('[data-del-pass]');
+      if (delBtn) {
+        state.passPlayersSetup.splice(Number(delBtn.dataset.delPass), 1);
+        renderPassSetupChips();
+        return;
+      }
+      const avaBtn = e.target.closest('[data-cycle-pass-ava]');
+      if (avaBtn) {
+        const idx = Number(avaBtn.dataset.cyclePassAva);
+        const pl = state.passPlayersSetup[idx];
+        if (!pl) return;
+        const curIdx = AVATARS.indexOf(pl.avatar);
+        pl.avatar = AVATARS[(curIdx + 1) % AVATARS.length];
+        window.SFX.playTap();
+        renderPassSetupChips();
+        return;
+      }
+      const chip = e.target.closest('[data-edit-pass]');
+      if (chip) {
+        const idx = Number(chip.dataset.editPass);
+        const pl = state.passPlayersSetup[idx];
+        if (!pl) return;
+        const nextName = prompt('Novo nome do jogador:', pl.name);
+        if (nextName && nextName.trim()) {
+          pl.name = nextName.trim().slice(0, 18);
+          renderPassSetupChips();
+        }
+      }
     });
 
     $('btn-start-pass-lobby').addEventListener('click', () => {
@@ -7014,14 +7229,76 @@ select {
     $('chk-party-mode').addEventListener('change', syncLobbyDropdowns);
     $('chk-voting-mode').addEventListener('change', syncLobbyDropdowns);
 
-    $('btn-copy-url').addEventListener('click', () => {
-      const txt = $('lobby-join-url').textContent;
-      copyTextSafe(txt, 'Link copiado! Mande pros amigos na mesma rede Wi-Fi.');
+    $('btn-copy-url')?.addEventListener('click', () => {
+      const txt = $('ingame-qr-url').textContent;
+      copyTextSafe(txt, 'Link copiado! Mande pros amigos.');
     });
 
-    $('btn-share-whatsapp')?.addEventListener('click', shareRoomViaWhatsApp);
     $('btn-ingame-whatsapp')?.addEventListener('click', shareRoomViaWhatsApp);
     $('btn-native-share')?.addEventListener('click', shareRoomNative);
+
+    $('btn-lobby-avatar')?.addEventListener('click', () => {
+      state.avatarIndex = (state.avatarIndex + 1) % AVATARS.length;
+      const newAvatar = AVATARS[state.avatarIndex];
+      localStorage.setItem('fdp_player_avatar', newAvatar);
+      $('btn-lobby-avatar').textContent = newAvatar;
+      transport.myProfile.avatar = newAvatar;
+      window.SFX.playTap();
+      transport.sendAction({
+        actionType: 'update_profile',
+        name: $('input-lobby-name')?.value.trim() || transport.myProfile.name,
+        avatar: newAvatar
+      });
+    });
+
+    $('lobby-players-list')?.addEventListener('click', (e) => {
+      if (transport.mode !== 'pass' || !transport.engine) return;
+      const card = e.target.closest('[data-edit-player]');
+      if (!card || !card.dataset.editPlayer) return;
+      const pid = card.dataset.editPlayer;
+      const pl = state.publicState?.players.find((p) => p.id === pid);
+      if (!pl) return;
+      if (e.target.classList.contains('p-ava')) {
+        const curIdx = AVATARS.indexOf(pl.avatar);
+        const nextAva = AVATARS[(curIdx + 1) % AVATARS.length];
+        window.SFX.playTap();
+        transport.engine.updatePlayerProfile(pid, pl.name, nextAva);
+      } else {
+        const nextName = prompt('Novo nome para ' + pl.name + ':', pl.name);
+        if (nextName && nextName.trim()) {
+          transport.engine.updatePlayerProfile(pid, nextName.trim().slice(0, 18), pl.avatar);
+        }
+      }
+    });
+
+    $('btn-save-lobby-name')?.addEventListener('click', () => {
+      const newName = $('input-lobby-name')?.value.trim();
+      if (!newName) {
+        showToast('Digite um apelido válido!');
+        return;
+      }
+      localStorage.setItem('fdp_player_name', newName);
+      if ($('input-player-name')) $('input-player-name').value = newName;
+      transport.myProfile.name = newName;
+      transport.sendAction({
+        actionType: 'update_profile',
+        name: newName,
+        avatar: AVATARS[state.avatarIndex] || '😈'
+      });
+      showToast(`Apelido atualizado para ${newName}!`);
+    });
+
+    $('btn-lobby-qr')?.addEventListener('click', () => {
+      if (transport.mode === 'pass') {
+        showToast('Modo 1 Celular na Roda ativo.');
+        return;
+      }
+      if (!transport.isHost && transport.mode === 'lan') {
+        showToast(`Código da sala: ${transport.roomCode}`);
+        return;
+      }
+      openModal('modal-room-qr');
+    });
 
     $('btn-start-match').addEventListener('click', () => {
       if (!transport.isHost || !transport.engine) return;
@@ -7481,8 +7758,15 @@ select {
     // Se o amigo acabou de escanear o QR Code da Sala (?sala=XXXX), já preenche o código e destaca!
     const params = new URLSearchParams(location.search);
     const roomParam = params.get('sala');
+    const modeParam = params.get('modo');
     if (roomParam) {
+      $('btn-switch-online')?.click();
+      if (modeParam === 'online' || modeParam === 'local') {
+        const sel = $('sel-online-server');
+        if (sel) sel.value = modeParam;
+      }
       $('input-join-code').value = roomParam.toUpperCase().slice(0, 4);
+      showScreen('screen-play');
       showToast(`Sala ${roomParam.toUpperCase()} detectada! Escolha seu apelido e toque em "Entrar na Sala".`);
       $('input-player-name').focus();
     }

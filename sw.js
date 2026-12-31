@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fdp-plus18-offline-v6';
+const CACHE_NAME = 'fdp-plus18-offline-v15';
 const ASSETS = [
   './',
   './index.html',

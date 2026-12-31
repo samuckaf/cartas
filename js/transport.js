@@ -243,7 +243,8 @@
       ) {
         origin = `http://${this.lanIps[0].address}:${this.lanPort}`;
       }
-      return `${origin}${basePath}?sala=${encodeURIComponent(this.roomCode)}`;
+      const modeParam = this.remoteBaseUrl ? 'online' : 'local';
+      return `${origin}${basePath}?sala=${encodeURIComponent(this.roomCode)}&modo=${modeParam}`;
     }
 
     // ========================================================================
@@ -335,6 +336,10 @@
             isHost: false,
             isSpectator: Boolean(action.isSpectator)
           });
+          break;
+        }
+        case 'update_profile': {
+          this.engine.updatePlayerProfile(fromPlayerId, action.name, action.avatar);
           break;
         }
         case 'submit_cards': {

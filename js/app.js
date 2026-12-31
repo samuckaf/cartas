@@ -135,9 +135,14 @@
   }
 
   function showScreen(screenId) {
+    const target = $(screenId);
+    const alreadyActive = target && target.classList.contains('active');
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
-    $(screenId)?.classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    target?.classList.add('active');
+    // Só rola para o topo se realmente mudou de tela (evita jogar o Host pro topo ao mudar configurações!)
+    if (!alreadyActive) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }
 
   function openModal(id) {
@@ -201,26 +206,20 @@
       $('game-room-label').textContent = `SALA ${info.roomCode}`;
 
       if (info.mode === 'lan') {
-        $('lobby-qr-panel').classList.remove('hidden');
         $('lobby-p2p-panel').classList.add('hidden');
         const joinUrl = transport.getShareableJoinUrl();
-        $('lobby-join-url').textContent = joinUrl;
         $('ingame-qr-url').textContent = joinUrl;
-        const isOnline = Boolean(transport.remoteBaseUrl) || /onrender\.com|github\.io/i.test(location.hostname);
-        $('lobby-join-hint').textContent = isOnline
-          ? 'Mande o link no WhatsApp ou peça pros amigos apontarem a câmera para o QR Code — funciona em qualquer internet ou 4G!'
-          : 'Conectem os celulares no mesmo Wi-Fi/Roteador e apontem a câmera para o QR Code acima!';
         $('ingame-qr-svg').classList.remove('hidden');
+        $('ingame-share-row')?.classList.remove('hidden');
         $('btn-ingame-whatsapp')?.classList.remove('hidden');
         $('btn-ingame-p2p-add').classList.add('hidden');
         try {
           const qrSvg = window.OfflineQR.renderQRCodeSVG(joinUrl);
-          $('lobby-qr-svg').innerHTML = qrSvg;
           $('ingame-qr-svg').innerHTML = qrSvg;
         } catch (_) {}
       } else if (info.mode === 'p2p') {
-        $('lobby-qr-panel').classList.add('hidden');
         $('ingame-qr-svg').classList.add('hidden');
+        $('ingame-share-row')?.classList.add('hidden');
         $('btn-ingame-whatsapp')?.classList.add('hidden');
         $('ingame-qr-url').textContent = 'Modo Conexão Direta P2P (Sem PC)';
         if (info.isHost) {
@@ -234,7 +233,6 @@
         stopCameraScanner();
       } else {
         // Passa o celular
-        $('lobby-qr-panel').classList.add('hidden');
         $('lobby-p2p-panel').classList.add('hidden');
       }
 
@@ -378,15 +376,16 @@
     const humanCount = pub.players.filter((p) => !p.isBot && !p.isSpectator).length;
     $('lobby-player-count').textContent = String(humanCount);
 
+    const isPassMode = transport.mode === 'pass';
     const playersHtml = pub.players
       .map((p) => {
         let tag = '';
         if (p.isHost) tag = `${ms('crown')} Criador`;
         else if (p.isSpectator) tag = `${ms('tv')} Mesa/TV`;
         else if (!p.connected) tag = `${ms('hourglass_empty')} Tela apagada`;
-        else tag = 'Pronto';
+        else tag = isPassMode && !p.isBot ? `${ms('edit')} Editar` : 'Pronto';
         return `
-          <div class="player-lobby-card ${p.connected ? '' : 'offline'}">
+          <div class="player-lobby-card ${p.connected ? '' : 'offline'}" data-edit-player="${isPassMode && !p.isBot ? escapeHtml(p.id) : ''}" style="${isPassMode && !p.isBot ? 'cursor: pointer;' : ''}">
             <span class="p-ava">${escapeHtml(p.avatar)}</span>
             <div class="p-info">
               <div class="p-name">${escapeHtml(p.name)}</div>
@@ -397,6 +396,21 @@
       })
       .join('');
     $('lobby-players-list').innerHTML = playersHtml;
+
+    $('lobby-profile-edit-row')?.classList.toggle('hidden', isPassMode);
+    $('pass-lobby-edit-hint')?.classList.toggle('hidden', !isPassMode);
+
+    if (!isPassMode) {
+      const myLobbyInput = $('input-lobby-name');
+      const myLobbyAvatar = $('btn-lobby-avatar');
+      const me = pub.players.find((p) => p.id === transport.playerId);
+      if (myLobbyInput && document.activeElement !== myLobbyInput && me) {
+        myLobbyInput.value = me.name;
+      }
+      if (myLobbyAvatar && me) {
+        myLobbyAvatar.textContent = me.avatar || AVATARS[state.avatarIndex] || '😈';
+      }
+    }
 
     // Renderiza pacotes
     const customList = loadCustomCards();
@@ -418,17 +432,13 @@
     const enabledSet = new Set(pub.settings.packs);
     const isHost = transport.isHost;
 
-    $('packs-selector').innerHTML = allPacks
-      .map((pk) => {
-        const checked = enabledSet.has(pk.id);
-        return `
-          <label class="pack-item ${checked ? 'checked' : ''}">
-            <input
-              type="checkbox"
-              data-pack-id="${pk.id}"
-              ${checked ? 'checked' : ''}
-              ${isHost ? '' : 'disabled'}
-            />
+    // Para quem ENTROU na sala (não-Host), mostra apenas a lista limpa dos pacotes ativos (sem checkboxes)
+    if (!isHost) {
+      $('packs-selector').innerHTML = allPacks
+        .filter((pk) => enabledSet.has(pk.id))
+        .map(
+          (pk) => `
+          <div class="pack-item checked" style="cursor: default;">
             <div class="pack-meta">
               <div class="pack-title-line">
                 <span>${ms(pk.icon || 'style')} ${escapeHtml(pk.name)}</span>
@@ -436,10 +446,33 @@
               </div>
               <p class="pack-desc">${escapeHtml(pk.description)}</p>
             </div>
-          </label>
-        `;
-      })
-      .join('');
+          </div>
+        `
+        )
+        .join('');
+    } else {
+      $('packs-selector').innerHTML = allPacks
+        .map((pk) => {
+          const checked = enabledSet.has(pk.id);
+          return `
+            <label class="pack-item ${checked ? 'checked' : ''}">
+              <input
+                type="checkbox"
+                data-pack-id="${pk.id}"
+                ${checked ? 'checked' : ''}
+              />
+              <div class="pack-meta">
+                <div class="pack-title-line">
+                  <span>${ms(pk.icon || 'style')} ${escapeHtml(pk.name)}</span>
+                  <span class="pack-pill">${escapeHtml(pk.badge)}</span>
+                </div>
+                <p class="pack-desc">${escapeHtml(pk.description)}</p>
+              </div>
+            </label>
+          `;
+        })
+        .join('');
+    }
 
     // Contagem dinâmica de cartas ativas
     const bCount = window.FDP_CARDS.BLACK_CARDS.filter((c) => enabledSet.has(c.pack)).length;
@@ -1168,7 +1201,19 @@
       renderAvatars();
     });
 
-    // Alternar entre Modo Online/Wi-Fi e Modo Offline na tela inicial
+    // Navegação Home -> Jogar
+    $('btn-home-play')?.addEventListener('click', () => {
+      window.SFX.playTap();
+      showScreen('screen-play');
+    });
+
+    $('btn-back-home')?.addEventListener('click', () => {
+      window.SFX.playTap();
+      stopCameraScanner();
+      showScreen('screen-home');
+    });
+
+    // Alternar entre Modo Online/Wi-Fi e Modo Offline na tela Jogar
     const setHomeMode = (mode) => {
       const isOnline = mode === 'online';
       $('btn-switch-online')?.classList.toggle('active', isOnline);
@@ -1259,10 +1304,12 @@
         $('home-qr-video'),
         async (raw) => {
           let code = '';
+          let mode = null;
           try {
             if (raw.includes('?')) {
               const u = new URL(raw);
               code = (u.searchParams.get('sala') || '').toUpperCase().trim();
+              mode = u.searchParams.get('modo');
             } else if (/^[A-Za-z0-9]{3,6}$/.test(raw)) {
               code = raw.toUpperCase();
             }
@@ -1271,6 +1318,10 @@
             if (match) code = match[1].toUpperCase();
           }
           if (code) {
+            if (mode === 'online' || mode === 'local') {
+              const sel = $('sel-online-server');
+              if (sel) sel.value = mode;
+            }
             $('input-join-code').value = code;
             showToast(`Sala ${code} lida! Entrando...`);
             await applySelectedServerMode();
@@ -1396,13 +1447,25 @@
       closeModal('modal-p2p');
     });
 
-    // Modo 3: Passa o Celular (1 Aparelho)
+    // Modo 3: Passa o Celular (1 Aparelho) — com seletor de emoji e edição clicando no jogador
+    let passNewAvatarIdx = 0;
+    const updatePassNewAvatarBtn = () => {
+      const btn = $('btn-pass-new-avatar');
+      if (btn) btn.textContent = AVATARS[passNewAvatarIdx];
+    };
+    $('btn-pass-new-avatar')?.addEventListener('click', () => {
+      passNewAvatarIdx = (passNewAvatarIdx + 1) % AVATARS.length;
+      window.SFX.playTap();
+      updatePassNewAvatarBtn();
+    });
+
     const renderPassSetupChips = () => {
       $('pass-players-chips').innerHTML = state.passPlayersSetup
         .map(
           (pl, idx) => `
-          <span class="player-chip">
-            ${escapeHtml(pl.avatar)} ${escapeHtml(pl.name)}
+          <span class="player-chip" style="cursor: pointer;" data-edit-pass="${idx}" title="Clique para editar nome ou emoji">
+            <span data-cycle-pass-ava="${idx}" style="font-size: 1.15rem;">${escapeHtml(pl.avatar)}</span>
+            <span>${escapeHtml(pl.name)}</span>
             <button type="button" data-del-pass="${idx}">${ms('close')}</button>
           </span>
         `
@@ -1416,6 +1479,8 @@
         state.passPlayersSetup[0].name = profile.name;
         state.passPlayersSetup[0].avatar = profile.avatar;
       }
+      passNewAvatarIdx = (state.passPlayersSetup.length) % AVATARS.length;
+      updatePassNewAvatarBtn();
       renderPassSetupChips();
       openModal('modal-pass-setup');
     });
@@ -1423,22 +1488,47 @@
     $('btn-add-pass-player').addEventListener('click', () => {
       const name = $('input-pass-new-name').value.trim();
       if (!name) return;
-      const ava = AVATARS[state.passPlayersSetup.length % AVATARS.length];
+      const ava = AVATARS[passNewAvatarIdx];
       state.passPlayersSetup.push({
         id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         name,
         avatar: ava
       });
       $('input-pass-new-name').value = '';
+      passNewAvatarIdx = (passNewAvatarIdx + 1) % AVATARS.length;
+      updatePassNewAvatarBtn();
       renderPassSetupChips();
     });
 
     $('pass-players-chips').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-del-pass]');
-      if (!btn) return;
-      const idx = Number(btn.dataset.delPass);
-      state.passPlayersSetup.splice(idx, 1);
-      renderPassSetupChips();
+      const delBtn = e.target.closest('[data-del-pass]');
+      if (delBtn) {
+        state.passPlayersSetup.splice(Number(delBtn.dataset.delPass), 1);
+        renderPassSetupChips();
+        return;
+      }
+      const avaBtn = e.target.closest('[data-cycle-pass-ava]');
+      if (avaBtn) {
+        const idx = Number(avaBtn.dataset.cyclePassAva);
+        const pl = state.passPlayersSetup[idx];
+        if (!pl) return;
+        const curIdx = AVATARS.indexOf(pl.avatar);
+        pl.avatar = AVATARS[(curIdx + 1) % AVATARS.length];
+        window.SFX.playTap();
+        renderPassSetupChips();
+        return;
+      }
+      const chip = e.target.closest('[data-edit-pass]');
+      if (chip) {
+        const idx = Number(chip.dataset.editPass);
+        const pl = state.passPlayersSetup[idx];
+        if (!pl) return;
+        const nextName = prompt('Novo nome do jogador:', pl.name);
+        if (nextName && nextName.trim()) {
+          pl.name = nextName.trim().slice(0, 18);
+          renderPassSetupChips();
+        }
+      }
     });
 
     $('btn-start-pass-lobby').addEventListener('click', () => {
@@ -1493,14 +1583,76 @@
     $('chk-party-mode').addEventListener('change', syncLobbyDropdowns);
     $('chk-voting-mode').addEventListener('change', syncLobbyDropdowns);
 
-    $('btn-copy-url').addEventListener('click', () => {
-      const txt = $('lobby-join-url').textContent;
-      copyTextSafe(txt, 'Link copiado! Mande pros amigos na mesma rede Wi-Fi.');
+    $('btn-copy-url')?.addEventListener('click', () => {
+      const txt = $('ingame-qr-url').textContent;
+      copyTextSafe(txt, 'Link copiado! Mande pros amigos.');
     });
 
-    $('btn-share-whatsapp')?.addEventListener('click', shareRoomViaWhatsApp);
     $('btn-ingame-whatsapp')?.addEventListener('click', shareRoomViaWhatsApp);
     $('btn-native-share')?.addEventListener('click', shareRoomNative);
+
+    $('btn-lobby-avatar')?.addEventListener('click', () => {
+      state.avatarIndex = (state.avatarIndex + 1) % AVATARS.length;
+      const newAvatar = AVATARS[state.avatarIndex];
+      localStorage.setItem('fdp_player_avatar', newAvatar);
+      $('btn-lobby-avatar').textContent = newAvatar;
+      transport.myProfile.avatar = newAvatar;
+      window.SFX.playTap();
+      transport.sendAction({
+        actionType: 'update_profile',
+        name: $('input-lobby-name')?.value.trim() || transport.myProfile.name,
+        avatar: newAvatar
+      });
+    });
+
+    $('lobby-players-list')?.addEventListener('click', (e) => {
+      if (transport.mode !== 'pass' || !transport.engine) return;
+      const card = e.target.closest('[data-edit-player]');
+      if (!card || !card.dataset.editPlayer) return;
+      const pid = card.dataset.editPlayer;
+      const pl = state.publicState?.players.find((p) => p.id === pid);
+      if (!pl) return;
+      if (e.target.classList.contains('p-ava')) {
+        const curIdx = AVATARS.indexOf(pl.avatar);
+        const nextAva = AVATARS[(curIdx + 1) % AVATARS.length];
+        window.SFX.playTap();
+        transport.engine.updatePlayerProfile(pid, pl.name, nextAva);
+      } else {
+        const nextName = prompt('Novo nome para ' + pl.name + ':', pl.name);
+        if (nextName && nextName.trim()) {
+          transport.engine.updatePlayerProfile(pid, nextName.trim().slice(0, 18), pl.avatar);
+        }
+      }
+    });
+
+    $('btn-save-lobby-name')?.addEventListener('click', () => {
+      const newName = $('input-lobby-name')?.value.trim();
+      if (!newName) {
+        showToast('Digite um apelido válido!');
+        return;
+      }
+      localStorage.setItem('fdp_player_name', newName);
+      if ($('input-player-name')) $('input-player-name').value = newName;
+      transport.myProfile.name = newName;
+      transport.sendAction({
+        actionType: 'update_profile',
+        name: newName,
+        avatar: AVATARS[state.avatarIndex] || '😈'
+      });
+      showToast(`Apelido atualizado para ${newName}!`);
+    });
+
+    $('btn-lobby-qr')?.addEventListener('click', () => {
+      if (transport.mode === 'pass') {
+        showToast('Modo 1 Celular na Roda ativo.');
+        return;
+      }
+      if (!transport.isHost && transport.mode === 'lan') {
+        showToast(`Código da sala: ${transport.roomCode}`);
+        return;
+      }
+      openModal('modal-room-qr');
+    });
 
     $('btn-start-match').addEventListener('click', () => {
       if (!transport.isHost || !transport.engine) return;
@@ -1960,8 +2112,15 @@
     // Se o amigo acabou de escanear o QR Code da Sala (?sala=XXXX), já preenche o código e destaca!
     const params = new URLSearchParams(location.search);
     const roomParam = params.get('sala');
+    const modeParam = params.get('modo');
     if (roomParam) {
+      $('btn-switch-online')?.click();
+      if (modeParam === 'online' || modeParam === 'local') {
+        const sel = $('sel-online-server');
+        if (sel) sel.value = modeParam;
+      }
       $('input-join-code').value = roomParam.toUpperCase().slice(0, 4);
+      showScreen('screen-play');
       showToast(`Sala ${roomParam.toUpperCase()} detectada! Escolha seu apelido e toque em "Entrar na Sala".`);
       $('input-player-name').focus();
     }

@@ -319,6 +319,16 @@
           if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
           break;
         }
+        case 'cast_vote': {
+          const res = this.engine.castVote(fromPlayerId, action.subId);
+          if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
+          break;
+        }
+        case 'finish_voting': {
+          const res = this.engine.finishVoting(fromPlayerId);
+          if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
+          break;
+        }
         case 'next_round': {
           this.engine.startNextRound(true);
           break;

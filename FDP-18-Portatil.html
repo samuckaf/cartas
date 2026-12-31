@@ -1942,6 +1942,10 @@ select {
           <input type="checkbox" id="chk-party-mode" />
           <span>🍻 <strong>Modo Festa / Prenda (+18)</strong> — exibe desafios e goles na tela quando o Bot vence ou no fim da rodada</span>
         </label>
+        <label class="checkbox-row" style="margin-top: 10px;">
+          <input type="checkbox" id="chk-voting-mode" />
+          <span>🗳️ <strong>Votação da Galera</strong> — todos votam na melhor resposta; a mais votada ganha o round e +1 ponto!</span>
+        </label>
       </div>
     </div>
 
@@ -3599,8 +3603,11 @@ select {
         roundTimerSec: 0, // 0 = sem tempo, 45, 60, 90
         blankWildcardsPerPlayer: 2, // cartas coringas "Escreva na hora!"
         chaosBot: false, // Bot do Caos ("Tiozão Aleatório") — ativado automaticamente se só houver 2 humanos
-        partyMode: false // Modo Festa / Prenda (+18 Drinking Game)
+        partyMode: false, // Modo Festa / Prenda (+18 Drinking Game)
+        votingMode: false // Modo Votação da Galera (mais votado ganha o ponto)
       };
+
+      this.votes = {}; // playerId -> subId (usado quando votingMode = true)
 
       this.blackDeck = [];
       this.blackDiscard = [];
@@ -3631,6 +3638,9 @@ select {
       }
       if (typeof partial.partyMode === 'boolean') {
         this.settings.partyMode = partial.partyMode;
+      }
+      if (typeof partial.votingMode === 'boolean') {
+        this.settings.votingMode = partial.votingMode;
       }
       this.emitState();
     }
@@ -3883,6 +3893,7 @@ select {
 
       this.roundNumber += 1;
       this.submissions = [];
+      this.votes = {};
       this.lastWinner = null;
 
       if (this.currentBlackCard) {
@@ -4121,7 +4132,98 @@ select {
       this.clearRoundTimer();
       // Embaralha todas as respostas para garantir anonimato total!
       this.submissions = shuffleArray(this.submissions);
+      this.votes = {};
+      // No modo votação, já revela todas as cartas automaticamente para todos votarem!
+      if (this.settings.votingMode) {
+        this.submissions.forEach((s) => {
+          s.revealed = true;
+        });
+      }
       this.phase = 'JUDGING';
+    }
+
+    castVote(playerId, subId) {
+      if (this.phase !== 'JUDGING' || !this.settings.votingMode) {
+        return { ok: false, error: 'A votação não está ativa agora.' };
+      }
+      const voter = this.players.find((p) => p.id === playerId && !p.isBot && !p.isSpectator);
+      if (!voter) return { ok: false, error: 'Jogador inválido.' };
+
+      const targetSub = this.submissions.find((s) => s.subId === subId);
+      if (!targetSub) return { ok: false, error: 'Resposta não encontrada.' };
+      if (targetSub.playerId === playerId) {
+        return { ok: false, error: 'Você não pode votar na sua própria carta!' };
+      }
+
+      this.votes[playerId] = subId;
+
+      const humans = this.getActiveHumanPlayers();
+      const totalVotes = Object.keys(this.votes).length;
+      if (totalVotes >= humans.length) {
+        return this.finishVoting();
+      }
+
+      this.emitState();
+      return { ok: true };
+    }
+
+    finishVoting(requesterId = null) {
+      if (this.phase !== 'JUDGING' || !this.settings.votingMode) {
+        return { ok: false };
+      }
+      if (requesterId) {
+        const req = this.players.find((p) => p.id === requesterId);
+        if (!req || !req.isHost) {
+          return { ok: false, error: 'Apenas o criador da sala pode encerrar a votação.' };
+        }
+      }
+
+      const voteCounts = {};
+      for (const s of this.submissions) voteCounts[s.subId] = 0;
+      for (const votedSubId of Object.values(this.votes)) {
+        if (voteCounts[votedSubId] !== undefined) voteCounts[votedSubId] += 1;
+      }
+
+      let maxVotes = -1;
+      let tiedSubs = [];
+      for (const s of this.submissions) {
+        const count = voteCounts[s.subId] || 0;
+        if (count > maxVotes) {
+          maxVotes = count;
+          tiedSubs = [s];
+        } else if (count === maxVotes) {
+          tiedSubs.push(s);
+        }
+      }
+
+      const winningSub = tiedSubs[Math.floor(Math.random() * tiedSubs.length)] || this.submissions[0];
+      if (!winningSub) return { ok: false, error: 'Nenhuma resposta para premiar.' };
+
+      const winner = this.players.find((p) => p.id === winningSub.playerId);
+      if (winner) winner.score += 1;
+
+      this.lastWinner = {
+        subId: winningSub.subId,
+        playerId: winner?.id || winningSub.playerId,
+        playerName: winner?.name || 'Desconhecido',
+        playerAvatar: winner?.avatar || '😈',
+        isBot: Boolean(winner?.isBot),
+        cards: winningSub.cards,
+        blackCard: this.currentBlackCard,
+        roundNumber: this.roundNumber,
+        votesCount: Math.max(0, maxVotes)
+      };
+
+      this.hallOfShame.push(this.lastWinner);
+
+      for (const p of this.getActiveHumanPlayers()) {
+        this.replenishPlayerHand(p, HAND_SIZE);
+      }
+
+      const target = this.settings.targetScore;
+      this.phase = target > 0 && winner && winner.score >= target ? 'GAME_OVER' : 'ROUND_RESULT';
+      this.emitState();
+      return { ok: true };
     }
 
     revealSubmission(judgeId, subId) {
@@ -4244,9 +4346,12 @@ select {
                   this.phase === 'ROUND_RESULT' || this.phase === 'GAME_OVER'
                     ? this.players.find((p) => p.id === s.playerId)?.avatar || '😈'
                     : null,
-                isWinner: this.lastWinner?.subId === s.subId
+                isWinner: this.lastWinner?.subId === s.subId,
+                voteCount: Object.values(this.votes || {}).filter((v) => v === s.subId).length
               }))
             : [],
+        votesCount: Object.keys(this.votes || {}).length,
+        votedPlayerIds: Object.keys(this.votes || {}),
         lastWinner: this.lastWinner,
         hallOfShame: this.hallOfShame
       };
@@ -4644,6 +4749,16 @@ select {
         }
         case 'pick_winner': {
           const res = this.engine.pickWinner(fromPlayerId, action.subId);
+          if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
+          break;
+        }
+        case 'cast_vote': {
+          const res = this.engine.castVote(fromPlayerId, action.subId);
+          if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
+          break;
+        }
+        case 'finish_voting': {
+          const res = this.engine.finishVoting(fromPlayerId);
           if (!res.ok && res.error) this.sendErrorToPeer(fromPlayerId, res.error);
           break;
         }
@@ -5540,12 +5655,14 @@ select {
     $('sel-wildcards').value = String(pub.settings.blankWildcardsPerPlayer);
     $('chk-chaos-bot').checked = Boolean(pub.settings.chaosBot);
     $('chk-party-mode').checked = Boolean(pub.settings.partyMode);
+    $('chk-voting-mode').checked = Boolean(pub.settings.votingMode);
 
     $('sel-target-score').disabled = !isHost;
     $('sel-round-timer').disabled = !isHost;
     $('sel-wildcards').disabled = !isHost;
     $('chk-chaos-bot').disabled = !isHost;
     $('chk-party-mode').disabled = !isHost;
+    $('chk-voting-mode').disabled = !isHost;
 
     if (isHost) {
       $('btn-start-match').classList.remove('hidden');
@@ -5852,7 +5969,17 @@ select {
     const subs = pub.submissions || [];
     const allRevealed = subs.length > 0 && subs.every((s) => s.revealed);
 
-    if (isJudge) {
+    const isVoting = Boolean(pub.settings.votingMode);
+    const hasVoted = (pub.votedPlayerIds || []).includes(getEffectiveMyPlayerId());
+
+    if (isVoting) {
+      $('judging-title').textContent = hasVoted
+        ? `✅ Voto registrado! (${pub.votesCount || 0} votos)`
+        : '🗳️ Vote na Melhor (ou Pior) Resposta!';
+      $('judging-subtitle').textContent = hasVoted
+        ? 'Aguardando os outros amigos votarem... a mais votada ganha o ponto!'
+        : 'Toque na sua resposta favorita (não pode votar na sua!).';
+    } else if (isJudge) {
       $('judging-title').textContent = allRevealed
         ? '👑 Escolha a Melhor (ou Pior) Resposta!'
         : '👑 Toque nas Cartas para Virar Uma por Uma!';
@@ -5902,7 +6029,7 @@ select {
               ${formatFullSentenceHtml(pub.currentBlackCard?.text || '', sub.cards)}
             </div>
             <div class="sub-bottom-bar">
-              <span class="sub-number-tag">Resposta #${sub.index}</span>
+              <span class="sub-number-tag">Resposta #${sub.index}${isVoting ? ` · 🗳️ ${sub.voteCount || 0} voto(s)` : ''}</span>
               <div class="mini-rx-row">
                 <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="😂">😂</button>
                 <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="💀">💀</button>
@@ -5915,7 +6042,14 @@ select {
       })
       .join('');
 
-    if (isJudge && allRevealed && state.selectedWinningSubId) {
+    if (isVoting && transport.isHost && (pub.votesCount || 0) > 0) {
+      $('game-action-bar').classList.remove('hidden');
+      $('selection-preview-line').textContent = `${pub.votesCount} voto(s) registrados até agora`;
+      $('btn-primary-game-action').textContent = '⏹️ ENCERRAR VOTAÇÃO AGORA';
+      $('btn-primary-game-action').onclick = () => {
+        transport.sendAction({ actionType: 'finish_voting' }, getEffectiveMyPlayerId());
+      };
+    } else if (!isVoting && isJudge && allRevealed && state.selectedWinningSubId) {
       $('game-action-bar').classList.remove('hidden');
       $('selection-preview-line').textContent = 'Tem certeza que essa foi a mais escrota?';
       $('btn-primary-game-action').textContent = '👑 COROAR ESSA RESPOSTA (+1 PONTO)';
@@ -6439,7 +6573,8 @@ select {
         roundTimerSec: Number($('sel-round-timer').value),
         blankWildcardsPerPlayer: Number($('sel-wildcards').value),
         chaosBot: $('chk-chaos-bot').checked,
-        partyMode: $('chk-party-mode').checked
+        partyMode: $('chk-party-mode').checked,
+        votingMode: $('chk-voting-mode').checked
       });
     };
 
@@ -6448,6 +6583,7 @@ select {
     $('sel-wildcards').addEventListener('change', syncLobbyDropdowns);
     $('chk-chaos-bot').addEventListener('change', syncLobbyDropdowns);
     $('chk-party-mode').addEventListener('change', syncLobbyDropdowns);
+    $('chk-voting-mode').addEventListener('change', syncLobbyDropdowns);
 
     $('btn-copy-url').addEventListener('click', () => {
       const txt = $('lobby-join-url').textContent;
@@ -6589,6 +6725,23 @@ select {
       const pub = state.publicState;
       if (!pub || pub.phase !== 'JUDGING') return;
       const myId = getEffectiveMyPlayerId();
+
+      // No modo Votação da Galera, qualquer jogador pode tocar em uma carta para votar!
+      if (pub.settings.votingMode) {
+        const pickEl = e.target.closest('[data-pick-sub]');
+        if (pickEl) {
+          window.SFX.playSubmit();
+          transport.sendAction(
+            {
+              actionType: 'cast_vote',
+              subId: pickEl.dataset.pickSub
+            },
+            myId
+          );
+        }
+        return;
+      }
+
       if (pub.judgeId !== myId) return;
 
       const revealEl = e.target.closest('[data-reveal-sub]');

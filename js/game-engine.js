@@ -51,8 +51,11 @@
         roundTimerSec: 0, // 0 = sem tempo, 45, 60, 90
         blankWildcardsPerPlayer: 2, // cartas coringas "Escreva na hora!"
         chaosBot: false, // Bot do Caos ("Tiozão Aleatório") — ativado automaticamente se só houver 2 humanos
-        partyMode: false // Modo Festa / Prenda (+18 Drinking Game)
+        partyMode: false, // Modo Festa / Prenda (+18 Drinking Game)
+        votingMode: false // Modo Votação da Galera (mais votado ganha o ponto)
       };
+
+      this.votes = {}; // playerId -> subId (usado quando votingMode = true)
 
       this.blackDeck = [];
       this.blackDiscard = [];
@@ -83,6 +86,9 @@
       }
       if (typeof partial.partyMode === 'boolean') {
         this.settings.partyMode = partial.partyMode;
+      }
+      if (typeof partial.votingMode === 'boolean') {
+        this.settings.votingMode = partial.votingMode;
       }
       this.emitState();
     }
@@ -335,6 +341,7 @@
 
       this.roundNumber += 1;
       this.submissions = [];
+      this.votes = {};
       this.lastWinner = null;
 
       if (this.currentBlackCard) {
@@ -573,7 +580,98 @@
       this.clearRoundTimer();
       // Embaralha todas as respostas para garantir anonimato total!
       this.submissions = shuffleArray(this.submissions);
+      this.votes = {};
+      // No modo votação, já revela todas as cartas automaticamente para todos votarem!
+      if (this.settings.votingMode) {
+        this.submissions.forEach((s) => {
+          s.revealed = true;
+        });
+      }
       this.phase = 'JUDGING';
+    }
+
+    castVote(playerId, subId) {
+      if (this.phase !== 'JUDGING' || !this.settings.votingMode) {
+        return { ok: false, error: 'A votação não está ativa agora.' };
+      }
+      const voter = this.players.find((p) => p.id === playerId && !p.isBot && !p.isSpectator);
+      if (!voter) return { ok: false, error: 'Jogador inválido.' };
+
+      const targetSub = this.submissions.find((s) => s.subId === subId);
+      if (!targetSub) return { ok: false, error: 'Resposta não encontrada.' };
+      if (targetSub.playerId === playerId) {
+        return { ok: false, error: 'Você não pode votar na sua própria carta!' };
+      }
+
+      this.votes[playerId] = subId;
+
+      const humans = this.getActiveHumanPlayers();
+      const totalVotes = Object.keys(this.votes).length;
+      if (totalVotes >= humans.length) {
+        return this.finishVoting();
+      }
+
+      this.emitState();
+      return { ok: true };
+    }
+
+    finishVoting(requesterId = null) {
+      if (this.phase !== 'JUDGING' || !this.settings.votingMode) {
+        return { ok: false };
+      }
+      if (requesterId) {
+        const req = this.players.find((p) => p.id === requesterId);
+        if (!req || !req.isHost) {
+          return { ok: false, error: 'Apenas o criador da sala pode encerrar a votação.' };
+        }
+      }
+
+      const voteCounts = {};
+      for (const s of this.submissions) voteCounts[s.subId] = 0;
+      for (const votedSubId of Object.values(this.votes)) {
+        if (voteCounts[votedSubId] !== undefined) voteCounts[votedSubId] += 1;
+      }
+
+      let maxVotes = -1;
+      let tiedSubs = [];
+      for (const s of this.submissions) {
+        const count = voteCounts[s.subId] || 0;
+        if (count > maxVotes) {
+          maxVotes = count;
+          tiedSubs = [s];
+        } else if (count === maxVotes) {
+          tiedSubs.push(s);
+        }
+      }
+
+      const winningSub = tiedSubs[Math.floor(Math.random() * tiedSubs.length)] || this.submissions[0];
+      if (!winningSub) return { ok: false, error: 'Nenhuma resposta para premiar.' };
+
+      const winner = this.players.find((p) => p.id === winningSub.playerId);
+      if (winner) winner.score += 1;
+
+      this.lastWinner = {
+        subId: winningSub.subId,
+        playerId: winner?.id || winningSub.playerId,
+        playerName: winner?.name || 'Desconhecido',
+        playerAvatar: winner?.avatar || '😈',
+        isBot: Boolean(winner?.isBot),
+        cards: winningSub.cards,
+        blackCard: this.currentBlackCard,
+        roundNumber: this.roundNumber,
+        votesCount: Math.max(0, maxVotes)
+      };
+
+      this.hallOfShame.push(this.lastWinner);
+
+      for (const p of this.getActiveHumanPlayers()) {
+        this.replenishPlayerHand(p, HAND_SIZE);
+      }
+
+      const target = this.settings.targetScore;
+      this.phase = target > 0 && winner && winner.score >= target ? 'GAME_OVER' : 'ROUND_RESULT';
+      this.emitState();
+      return { ok: true };
     }
 
     revealSubmission(judgeId, subId) {
@@ -696,9 +794,12 @@
                   this.phase === 'ROUND_RESULT' || this.phase === 'GAME_OVER'
                     ? this.players.find((p) => p.id === s.playerId)?.avatar || '😈'
                     : null,
-                isWinner: this.lastWinner?.subId === s.subId
+                isWinner: this.lastWinner?.subId === s.subId,
+                voteCount: Object.values(this.votes || {}).filter((v) => v === s.subId).length
               }))
             : [],
+        votesCount: Object.keys(this.votes || {}).length,
+        votedPlayerIds: Object.keys(this.votes || {}),
         lastWinner: this.lastWinner,
         hallOfShame: this.hallOfShame
       };

@@ -403,12 +403,14 @@
     $('sel-wildcards').value = String(pub.settings.blankWildcardsPerPlayer);
     $('chk-chaos-bot').checked = Boolean(pub.settings.chaosBot);
     $('chk-party-mode').checked = Boolean(pub.settings.partyMode);
+    $('chk-voting-mode').checked = Boolean(pub.settings.votingMode);
 
     $('sel-target-score').disabled = !isHost;
     $('sel-round-timer').disabled = !isHost;
     $('sel-wildcards').disabled = !isHost;
     $('chk-chaos-bot').disabled = !isHost;
     $('chk-party-mode').disabled = !isHost;
+    $('chk-voting-mode').disabled = !isHost;
 
     if (isHost) {
       $('btn-start-match').classList.remove('hidden');
@@ -715,7 +717,17 @@
     const subs = pub.submissions || [];
     const allRevealed = subs.length > 0 && subs.every((s) => s.revealed);
 
-    if (isJudge) {
+    const isVoting = Boolean(pub.settings.votingMode);
+    const hasVoted = (pub.votedPlayerIds || []).includes(getEffectiveMyPlayerId());
+
+    if (isVoting) {
+      $('judging-title').textContent = hasVoted
+        ? `✅ Voto registrado! (${pub.votesCount || 0} votos)`
+        : '🗳️ Vote na Melhor (ou Pior) Resposta!';
+      $('judging-subtitle').textContent = hasVoted
+        ? 'Aguardando os outros amigos votarem... a mais votada ganha o ponto!'
+        : 'Toque na sua resposta favorita (não pode votar na sua!).';
+    } else if (isJudge) {
       $('judging-title').textContent = allRevealed
         ? '👑 Escolha a Melhor (ou Pior) Resposta!'
         : '👑 Toque nas Cartas para Virar Uma por Uma!';
@@ -765,7 +777,7 @@
               ${formatFullSentenceHtml(pub.currentBlackCard?.text || '', sub.cards)}
             </div>
             <div class="sub-bottom-bar">
-              <span class="sub-number-tag">Resposta #${sub.index}</span>
+              <span class="sub-number-tag">Resposta #${sub.index}${isVoting ? ` · 🗳️ ${sub.voteCount || 0} voto(s)` : ''}</span>
               <div class="mini-rx-row">
                 <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="😂">😂</button>
                 <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="💀">💀</button>
@@ -778,7 +790,14 @@
       })
       .join('');
 
-    if (isJudge && allRevealed && state.selectedWinningSubId) {
+    if (isVoting && transport.isHost && (pub.votesCount || 0) > 0) {
+      $('game-action-bar').classList.remove('hidden');
+      $('selection-preview-line').textContent = `${pub.votesCount} voto(s) registrados até agora`;
+      $('btn-primary-game-action').textContent = '⏹️ ENCERRAR VOTAÇÃO AGORA';
+      $('btn-primary-game-action').onclick = () => {
+        transport.sendAction({ actionType: 'finish_voting' }, getEffectiveMyPlayerId());
+      };
+    } else if (!isVoting && isJudge && allRevealed && state.selectedWinningSubId) {
       $('game-action-bar').classList.remove('hidden');
       $('selection-preview-line').textContent = 'Tem certeza que essa foi a mais escrota?';
       $('btn-primary-game-action').textContent = '👑 COROAR ESSA RESPOSTA (+1 PONTO)';
@@ -1302,7 +1321,8 @@
         roundTimerSec: Number($('sel-round-timer').value),
         blankWildcardsPerPlayer: Number($('sel-wildcards').value),
         chaosBot: $('chk-chaos-bot').checked,
-        partyMode: $('chk-party-mode').checked
+        partyMode: $('chk-party-mode').checked,
+        votingMode: $('chk-voting-mode').checked
       });
     };
 
@@ -1311,6 +1331,7 @@
     $('sel-wildcards').addEventListener('change', syncLobbyDropdowns);
     $('chk-chaos-bot').addEventListener('change', syncLobbyDropdowns);
     $('chk-party-mode').addEventListener('change', syncLobbyDropdowns);
+    $('chk-voting-mode').addEventListener('change', syncLobbyDropdowns);
 
     $('btn-copy-url').addEventListener('click', () => {
       const txt = $('lobby-join-url').textContent;
@@ -1452,6 +1473,23 @@
       const pub = state.publicState;
       if (!pub || pub.phase !== 'JUDGING') return;
       const myId = getEffectiveMyPlayerId();
+
+      // No modo Votação da Galera, qualquer jogador pode tocar em uma carta para votar!
+      if (pub.settings.votingMode) {
+        const pickEl = e.target.closest('[data-pick-sub]');
+        if (pickEl) {
+          window.SFX.playSubmit();
+          transport.sendAction(
+            {
+              actionType: 'cast_vote',
+              subId: pickEl.dataset.pickSub
+            },
+            myId
+          );
+        }
+        return;
+      }
+
       if (pub.judgeId !== myId) return;
 
       const revealEl = e.target.closest('[data-reveal-sub]');

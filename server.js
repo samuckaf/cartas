@@ -468,7 +468,8 @@ const server = http.createServer((req, res) => {
     const ips = getLocalIPv4Addresses();
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*'
     });
     res.end(
       JSON.stringify({

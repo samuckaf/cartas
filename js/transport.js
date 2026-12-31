@@ -134,6 +134,7 @@
       this.engine = null;
 
       this.ws = null;
+      this.remoteBaseUrl = null; // Fallback automático para o Render quando aberto no GitHub Pages / domínio próprio
       this.wsReconnectTimer = null;
       this.wsPingTimer = null;
       this.myProfile = { name: '', avatar: '😈', isSpectator: false };
@@ -161,18 +162,40 @@
     }
 
     async detectLanServer() {
-      if (location.protocol === 'file:') return null;
+      // 1. Tenta o próprio servidor (funciona em localhost, Wi-Fi LAN e direto no Render)
+      if (location.protocol !== 'file:') {
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 1400);
+          const res = await fetch('/api/network-info', { signal: controller.signal, cache: 'no-store' });
+          clearTimeout(timeout);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok) {
+              this.remoteBaseUrl = null;
+              this.lanIps = data.ips || [];
+              this.lanPort = data.port || Number(location.port) || 3000;
+              return data;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2. Se aberto no GitHub Pages ou domínio próprio, conecta automaticamente no servidor do Render
+      const fallbackUrl = 'https://cartas-j03w.onrender.com';
       try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 1400);
-        const res = await fetch('/api/network-info', { signal: controller.signal, cache: 'no-store' });
+        const timeout = setTimeout(() => controller.abort(), 6000);
+        const res = await fetch(`${fallbackUrl}/api/network-info`, { signal: controller.signal, cache: 'no-store' });
         clearTimeout(timeout);
-        if (!res.ok) return null;
-        const data = await res.json();
-        if (data && data.ok) {
-          this.lanIps = data.ips || [];
-          this.lanPort = data.port || Number(location.port) || 3000;
-          return data;
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok) {
+            this.remoteBaseUrl = fallbackUrl;
+            this.lanIps = [];
+            this.lanPort = 443;
+            return { ...data, serverMode: 'online', remoteUrl: fallbackUrl };
+          }
         }
       } catch (_) {}
       return null;
@@ -376,8 +399,13 @@
         this.wsReconnectTimer = null;
       }
 
-      const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${wsProto}//${location.host}`;
+      let wsUrl;
+      if (this.remoteBaseUrl) {
+        wsUrl = this.remoteBaseUrl.replace(/^http/i, 'ws');
+      } else {
+        const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsUrl = `${wsProto}//${location.host}`;
+      }
       let socket;
       try {
         socket = new WebSocket(wsUrl);

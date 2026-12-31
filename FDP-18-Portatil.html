@@ -1438,9 +1438,30 @@ select {
 }
 
 .reaction-bar-center {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 34;
   display: flex;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
+  padding: 10px 14px calc(12px + var(--safe-bottom));
+  background: var(--bg-deep);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Quando a barra de ação (PRÓXIMA RODADA) estiver visível, sobe a barra de reações acima dela */
+#phase-result-view:not(.hidden) ~ #game-action-bar:not(.hidden) {
+  z-index: 36;
+}
+
+.winner-spotlight {
+  padding-bottom: 24px;
+}
+
+#phase-result-view .reaction-bar-center {
+  bottom: 84px;
 }
 
 .rx-btn {
@@ -2297,12 +2318,12 @@ select {
           <div id="winner-combo-preview" class="winner-combo-card"></div>
           <div id="party-mode-banner" class="badge-red hidden" style="margin-bottom: 12px; display: inline-block; padding: 6px 12px; font-size: 0.84rem;"></div>
           <div class="reaction-bar-center">
-            <button type="button" class="rx-btn" data-rx="sentiment_very_satisfied" title="Rindo"><span class="material-symbols-outlined">sentiment_very_satisfied</span></button>
-            <button type="button" class="rx-btn" data-rx="skull" title="Morto"><span class="material-symbols-outlined">skull</span></button>
-            <button type="button" class="rx-btn" data-rx="local_fire_department" title="Fogo"><span class="material-symbols-outlined">local_fire_department</span></button>
-            <button type="button" class="rx-btn" data-rx="sick" title="Nojo"><span class="material-symbols-outlined">sick</span></button>
-            <button type="button" class="rx-btn" data-rx="mood_bad" title="Malícia"><span class="material-symbols-outlined">mood_bad</span></button>
-            <button type="button" class="rx-btn" data-rx="thumb_up" title="Aplauso"><span class="material-symbols-outlined">thumb_up</span></button>
+            <button type="button" class="rx-btn" data-rx="😂" title="Rindo">😂</button>
+            <button type="button" class="rx-btn" data-rx="💀" title="Morto">💀</button>
+            <button type="button" class="rx-btn" data-rx="🔥" title="Fogo">🔥</button>
+            <button type="button" class="rx-btn" data-rx="🤮" title="Nojo">🤮</button>
+            <button type="button" class="rx-btn" data-rx="😈" title="Malícia">😈</button>
+            <button type="button" class="rx-btn" data-rx="👏" title="Aplauso">👏</button>
           </div>
         </div>
       </div>
@@ -6517,10 +6538,10 @@ select {
             <div class="sub-bottom-bar">
               <span class="sub-number-tag">Resposta #${sub.index}${isVoting ? ` · ${ms('how_to_vote')} ${sub.voteCount || 0} voto(s)` : ''}</span>
               <div class="mini-rx-row">
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="sentiment_very_satisfied" title="Rindo">${ms('sentiment_very_satisfied')}</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="skull" title="Morto">${ms('skull')}</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="local_fire_department" title="Fogo">${ms('local_fire_department')}</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="sick" title="Nojo">${ms('sick')}</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="😂" title="Rindo">😂</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="💀" title="Morto">💀</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🔥" title="Fogo">🔥</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🤮" title="Nojo">🤮</button>
               </div>
             </div>
           </div>
@@ -6631,13 +6652,20 @@ select {
   // ==========================================================================
   // Reações Flutuantes e Timer
   // ==========================================================================
-  function spawnFloatingReaction(iconOrEmoji, senderName) {
+  function spawnFloatingReaction(iconOrEmoji) {
     const wrap = $('floating-reactions');
     const el = document.createElement('div');
     el.className = 'floating-emoji';
     el.style.left = `${12 + Math.random() * 72}%`;
-    const iconName = LEGACY_RX_MAP[iconOrEmoji] || iconOrEmoji;
-    el.innerHTML = ms(iconName, 'ms-fill');
+    const iconToEmoji = {
+      sentiment_very_satisfied: '😂',
+      skull: '💀',
+      local_fire_department: '🔥',
+      sick: '🤮',
+      mood_bad: '😈',
+      thumb_up: '👏'
+    };
+    el.textContent = iconToEmoji[iconOrEmoji] || iconOrEmoji;
     wrap.appendChild(el);
     setTimeout(() => el.remove(), 2200);
   }

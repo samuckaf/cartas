@@ -871,10 +871,10 @@
             <div class="sub-bottom-bar">
               <span class="sub-number-tag">Resposta #${sub.index}${isVoting ? ` · ${ms('how_to_vote')} ${sub.voteCount || 0} voto(s)` : ''}</span>
               <div class="mini-rx-row">
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="sentiment_very_satisfied" title="Rindo">${ms('sentiment_very_satisfied')}</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="skull" title="Morto">${ms('skull')}</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="local_fire_department" title="Fogo">${ms('local_fire_department')}</button>
-                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="sick" title="Nojo">${ms('sick')}</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="😂" title="Rindo">😂</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="💀" title="Morto">💀</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🔥" title="Fogo">🔥</button>
+                <button type="button" class="mini-rx-btn" data-rx-sub="${escapeHtml(sub.subId)}" data-rx="🤮" title="Nojo">🤮</button>
               </div>
             </div>
           </div>
@@ -985,13 +985,20 @@
   // ==========================================================================
   // Reações Flutuantes e Timer
   // ==========================================================================
-  function spawnFloatingReaction(iconOrEmoji, senderName) {
+  function spawnFloatingReaction(iconOrEmoji) {
     const wrap = $('floating-reactions');
     const el = document.createElement('div');
     el.className = 'floating-emoji';
     el.style.left = `${12 + Math.random() * 72}%`;
-    const iconName = LEGACY_RX_MAP[iconOrEmoji] || iconOrEmoji;
-    el.innerHTML = ms(iconName, 'ms-fill');
+    const iconToEmoji = {
+      sentiment_very_satisfied: '😂',
+      skull: '💀',
+      local_fire_department: '🔥',
+      sick: '🤮',
+      mood_bad: '😈',
+      thumb_up: '👏'
+    };
+    el.textContent = iconToEmoji[iconOrEmoji] || iconOrEmoji;
     wrap.appendChild(el);
     setTimeout(() => el.remove(), 2200);
   }

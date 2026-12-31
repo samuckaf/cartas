@@ -1426,9 +1426,30 @@ select {
 }
 
 .reaction-bar-center {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 34;
   display: flex;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
+  padding: 10px 14px calc(12px + var(--safe-bottom));
+  background: var(--bg-deep);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Quando a barra de ação (PRÓXIMA RODADA) estiver visível, sobe a barra de reações acima dela */
+#phase-result-view:not(.hidden) ~ #game-action-bar:not(.hidden) {
+  z-index: 36;
+}
+
+.winner-spotlight {
+  padding-bottom: 24px;
+}
+
+#phase-result-view .reaction-bar-center {
+  bottom: 84px;
 }
 
 .rx-btn {

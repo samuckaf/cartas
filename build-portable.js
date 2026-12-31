@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const pub = path.join(__dirname, 'public');
+const pub = __dirname;
 let html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(pub, 'css', 'styles.css'), 'utf8');
 

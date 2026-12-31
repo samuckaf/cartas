@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-require('./public/js/cards-data.js');
+require('./js/cards-data.js');
 const { CARD_PACKS, WHITE_CARDS } = globalThis.FDP_CARDS;
 
 const packNames = Object.fromEntries(CARD_PACKS.map((p) => [p.id, p.name]));

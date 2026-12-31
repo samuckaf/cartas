@@ -13,7 +13,7 @@ const os = require('os');
 const { exec } = require('child_process');
 
 let activePort = Number(process.env.PORT) || 3456;
-const PUBLIC_DIR = path.join(__dirname, 'public');
+const PUBLIC_DIR = __dirname;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',

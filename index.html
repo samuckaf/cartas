@@ -56,15 +56,21 @@
         <div id="avatar-strip" class="avatar-strip"></div>
       </section>
 
+      <!-- Seletor Direto: Online / Wi-Fi vs Offline -->
+      <div class="custom-type-tabs" style="margin-bottom: 4px;">
+        <button type="button" id="btn-switch-online" class="tab-btn active">🌐 Modo Online / Wi-Fi</button>
+        <button type="button" id="btn-switch-offline" class="tab-btn">📴 Modo Offline</button>
+      </div>
+
       <!-- Modos de Jogo -->
       <section class="modes-stack">
-        <!-- MODO PRINCIPAL: Vários Celulares via Wi-Fi / Roteador -->
-        <div class="panel mode-card primary-mode">
+        <!-- MODO ONLINE / WI-FI: Vários Celulares -->
+        <div id="panel-mode-online" class="panel mode-card primary-mode">
           <div class="mode-header">
-            <span class="mode-tag">RECOMENDADO · VÁRIOS CELULARES</span>
-            <h2>📱 Sala Multi-Celular (Wi-Fi / Roteador)</h2>
+            <span class="mode-tag">VÁRIOS CELULARES · MESMO WI-FI OU ONLINE</span>
+            <h2>📱 Sala Multi-Celular</h2>
             <p id="lan-mode-desc">
-              Cada amigo joga na tela do seu próprio celular conectado no mesmo Wi-Fi ou Roteador (100% sem internet).
+              Cada amigo joga na tela do seu próprio celular conectado no mesmo Wi-Fi, Roteador ou servidor online.
             </p>
           </div>
           <div class="mode-actions">
@@ -91,38 +97,39 @@
           </div>
         </div>
 
-        <!-- MODO 2: Conexão Direta P2P Só Celulares (Sem PC!) -->
-        <div class="panel mode-card">
-          <div class="mode-header">
-            <span class="mode-tag">SEM COMPUTADOR · SÓ CELULARES</span>
-            <h2>📡 Conexão Direta Celular-a-Celular (P2P)</h2>
-            <p>
-              Sem PC por perto? Ligue o Roteador Wi-Fi de um celular (mesmo sem 4G) e conecte os amigos via QR Code direto.
-            </p>
+        <!-- MODO OFFLINE: P2P Direto + Passa o Celular -->
+        <div id="panel-mode-offline" class="modes-stack hidden">
+          <div class="panel mode-card primary-mode">
+            <div class="mode-header">
+              <span class="mode-tag">1 APARELHO NA RODA · ZERO INTERNET</span>
+              <h2>🔄 Passa o Celular (Tela de Sigilo)</h2>
+              <p>
+                Joguem em 2 a 15 amigos passando um único celular com bloqueio de privacidade entre as mãos.
+              </p>
+            </div>
+            <div class="mode-actions">
+              <button type="button" id="btn-open-pass-setup" class="btn btn-primary btn-lg">
+                Configurar Roda em 1 Celular
+              </button>
+            </div>
           </div>
-          <div class="mode-actions two-cols">
-            <button type="button" id="btn-create-p2p" class="btn btn-outline">
-              Criar Sala P2P
-            </button>
-            <button type="button" id="btn-join-p2p" class="btn btn-outline">
-              Entrar via QR P2P
-            </button>
-          </div>
-        </div>
 
-        <!-- MODO 3: Passa o Celular (1 Aparelho na Roda) -->
-        <div class="panel mode-card">
-          <div class="mode-header">
-            <span class="mode-tag">1 APARELHO NA RODA · ZERO REDE</span>
-            <h2>🔄 Passa o Celular (Tela de Sigilo)</h2>
-            <p>
-              Joguem em 3 a 15 amigos passando um único celular com bloqueio de privacidade entre as mãos.
-            </p>
-          </div>
-          <div class="mode-actions">
-            <button type="button" id="btn-open-pass-setup" class="btn btn-outline">
-              Configurar Roda em 1 Celular
-            </button>
+          <div class="panel mode-card">
+            <div class="mode-header">
+              <span class="mode-tag">SEM SERVIDOR · SÓ CELULARES</span>
+              <h2>📡 Conexão Direta Celular-a-Celular (P2P)</h2>
+              <p>
+                Ligue o Roteador Wi-Fi de um celular (mesmo sem 4G) e conecte os amigos via QR Code direto.
+              </p>
+            </div>
+            <div class="mode-actions two-cols">
+              <button type="button" id="btn-create-p2p" class="btn btn-outline">
+                Criar Sala P2P
+              </button>
+              <button type="button" id="btn-join-p2p" class="btn btn-outline">
+                Entrar via QR P2P
+              </button>
+            </div>
           </div>
         </div>
       </section>

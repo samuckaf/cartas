@@ -1026,6 +1026,24 @@
       renderAvatars();
     });
 
+    // Alternar entre Modo Online/Wi-Fi e Modo Offline na tela inicial
+    const setHomeMode = (mode) => {
+      const isOnline = mode === 'online';
+      $('btn-switch-online')?.classList.toggle('active', isOnline);
+      $('btn-switch-offline')?.classList.toggle('active', !isOnline);
+      $('panel-mode-online')?.classList.toggle('hidden', !isOnline);
+      $('panel-mode-offline')?.classList.toggle('hidden', isOnline);
+    };
+
+    $('btn-switch-online')?.addEventListener('click', () => {
+      window.SFX.playTap();
+      setHomeMode('online');
+    });
+    $('btn-switch-offline')?.addEventListener('click', () => {
+      window.SFX.playTap();
+      setHomeMode('offline');
+    });
+
     // Modo 1: Criar / Entrar Sala LAN Wi-Fi
     $('btn-create-lan').addEventListener('click', async () => {
       window.SFX.playTap();

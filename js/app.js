@@ -313,6 +313,12 @@
       const dot = $('conn-dot');
       if (!dot) return;
       dot.className = 'conn-dot ' + (st === 'connected' ? 'online' : 'reconnecting');
+    },
+
+    onPeerConnected: () => {
+      showToast('Celular conectado na sala P2P!');
+      closeModal('modal-p2p');
+      stopCameraScanner();
     }
   });
 
@@ -1392,9 +1398,7 @@
     async function finalizeHostP2PAnswer(rawCode) {
       try {
         await transport.completeP2PInviteWithAnswer(state.activePeerInviteId, rawCode);
-        showToast('Celular conectado na sala!');
-        closeModal('modal-p2p');
-        stopCameraScanner();
+        showToast('Conectando ao celular do amigo... aguarde 1-2s.');
       } catch (err) {
         showToast(err.message || 'Código de resposta inválido.');
       }
@@ -1451,6 +1455,10 @@
 
     $('btn-close-p2p-modal').addEventListener('click', () => {
       stopCameraScanner();
+      if (state.activePeerInviteId) {
+        transport.cleanupPendingP2POffer(state.activePeerInviteId);
+        state.activePeerInviteId = null;
+      }
       closeModal('modal-p2p');
     });
 

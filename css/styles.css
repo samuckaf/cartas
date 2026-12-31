@@ -1711,6 +1711,11 @@ select {
   text-align: center;
 }
 
+.p2p-flow .qr-svg-box {
+  width: 248px;
+  height: 248px;
+}
+
 .p2p-copy-row,
 .p2p-scan-controls {
   margin-top: 8px;

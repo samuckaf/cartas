@@ -40,22 +40,38 @@
       } else if (line.startsWith('a=sctp-port:')) {
         sctpPort = line.slice(12).trim();
       } else if (line.startsWith('a=candidate:')) {
-        // Guarda candidatos UDP host/srflx essenciais (IPv4 e mDNS .local)
+        // Coleta candidatos UDP host/srflx (IPv4 real, mDNS .local e IPv6 como fallback)
         if (/ udp /i.test(line) && / typ (host|srflx)/i.test(line)) {
           const parts = line.slice(12).trim().split(/\s+/);
           // parts: [foundation, comp, proto, prio, ip, port, 'typ', type]
           const ip = parts[4];
           const port = parts[5];
           const typ = parts[7];
-          // Ignora IPv6 link-local enorme se já houver IPv4/mDNS, para caber folgado no QR Code
-          if (ip && port && !ip.includes(':')) {
-            const entry = `${ip}:${port}:${typ === 'srflx' ? 's' : 'h'}`;
-            if (!cands.includes(entry) && cands.length < 4) {
-              cands.push(entry);
+          if (ip && port) {
+            const isIPv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(ip);
+            const isLocal = ip.endsWith('.local');
+            const isIPv6 = ip.includes(':');
+            const prioScore = isIPv4 ? 3 : isLocal ? 2 : isIPv6 ? 1 : 0;
+            if (prioScore > 0) {
+              cands.push({ ip, port, typ: typ === 'srflx' ? 's' : 'h', score: prioScore });
             }
           }
         }
       }
+    }
+
+    // Ordena por prioridade (IPv4 real primeiro, depois mDNS .local, depois IPv6)
+    // e mantém no máximo 2 candidatos únicos para o QR Code ficar compacto e fácil de ler!
+    cands.sort((a, b) => b.score - a.score);
+    const uniqueCands = [];
+    const seen = new Set();
+    for (const c of cands) {
+      const entry = `${c.ip}|${c.port}|${c.typ}`;
+      if (!seen.has(entry)) {
+        seen.add(entry);
+        uniqueCands.push(entry);
+      }
+      if (uniqueCands.length >= 2) break;
     }
 
     const payload = {
@@ -65,7 +81,7 @@
       a: fpAlg === 'sha-256' ? undefined : fpAlg,
       f: fpHash,
       s: sctpPort === '5000' ? undefined : sctpPort,
-      c: cands
+      c: uniqueCands
     };
 
     const json = JSON.stringify(payload);
@@ -84,9 +100,16 @@
 
     const isOffer = data.t === 'o';
     const fpAlg = data.a || 'sha-256';
-    const fpFormatted = (data.f.match(/.{1,2}/g) || []).join(':');
+    const fpFormatted = ((data.f || '').match(/.{1,2}/g) || []).join(':');
     const setupRole = isOffer ? 'actpass' : 'active';
     const sctpPort = data.s || '5000';
+
+    if (!data.u || !data.p || !fpFormatted) {
+      throw new Error('Código P2P incompleto ou corrompido.');
+    }
+    if (!Array.isArray(data.c) || data.c.length === 0) {
+      throw new Error('Código P2P sem endereço de rede! Conecte os celulares no mesmo Wi-Fi ou Roteador e gere um novo QR.');
+    }
 
     const sdpLines = [
       'v=0',
@@ -108,8 +131,15 @@
       'a=max-message-size:262144'
     ];
 
-    (data.c || []).forEach((entry, idx) => {
-      const [ip, port, tShort] = entry.split(':');
+    data.c.forEach((entry, idx) => {
+      // Suporta tanto formato novo "ip|port|h" (IPv6-safe) quanto antigo "ip:port:h"
+      let ip, port, tShort;
+      if (entry.includes('|')) {
+        [ip, port, tShort] = entry.split('|');
+      } else {
+        [ip, port, tShort] = entry.split(':');
+      }
+      if (!ip || !port) return;
       const typ = tShort === 's' ? 'srflx' : 'host';
       const prio = 2122260223 - idx * 100;
       const extra = typ === 'srflx' ? ' raddr 0.0.0.0 rport 0' : '';
@@ -152,6 +182,7 @@
       this.onRoomReady = callbacks.onRoomReady || (() => {});
       this.onError = callbacks.onError || (() => {});
       this.onConnectionStatus = callbacks.onConnectionStatus || (() => {});
+      this.onPeerConnected = callbacks.onPeerConnected || (() => {});
 
       const verifyConnectionAndSync = () => {
         if (this.mode !== 'lan' || !this.roomCode) return;
@@ -677,6 +708,14 @@
     }
 
     async createP2PInviteOffer() {
+      // Remove convites antigos pendentes que nunca abriram para não vazar conexões
+      for (const [oldId, rec] of this.p2pPeers.entries()) {
+        if (!rec.playerId && (!rec.dc || rec.dc.readyState !== 'open')) {
+          try { rec.dc?.close(); rec.pc?.close(); } catch (_) {}
+          this.p2pPeers.delete(oldId);
+        }
+      }
+
       const peerId = 'peer_' + Math.random().toString(36).slice(2, 8);
       const pc = new RTCPeerConnection({ iceServers: [] });
       const dc = pc.createDataChannel('fdp', { ordered: true });
@@ -688,10 +727,19 @@
 
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      await this.waitIceGathering(pc, 1600);
+      await this.waitIceGathering(pc, 4000);
 
       const token = compressWebRTCSignal(pc.localDescription, 'offer');
       return { peerId, offerToken: token };
+    }
+
+    cleanupPendingP2POffer(peerId) {
+      if (!peerId) return;
+      const rec = this.p2pPeers.get(peerId);
+      if (rec && !rec.playerId && (!rec.dc || rec.dc.readyState !== 'open')) {
+        try { rec.dc?.close(); rec.pc?.close(); } catch (_) {}
+        this.p2pPeers.delete(peerId);
+      }
     }
 
     async completeP2PInviteWithAnswer(peerId, answerToken) {
@@ -708,6 +756,7 @@
     bindHostP2PChannel(peerRecord) {
       const { dc, pc } = peerRecord;
       dc.onopen = () => {
+        this.onPeerConnected(peerRecord.id);
         if (this.engine) this.engine.emitState();
       };
       dc.onmessage = (ev) => {
@@ -729,7 +778,12 @@
       };
       dc.onclose = onDisconnect;
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+        if (pc.connectionState === 'failed') {
+          if (!peerRecord.playerId) {
+            this.onError('Falha na conexão P2P direta. Confira se ambos estão no mesmo Wi-Fi/Roteador (sem isolamento de clientes).');
+          }
+          onDisconnect();
+        } else if (pc.connectionState === 'disconnected') {
           onDisconnect();
         }
       };
@@ -749,6 +803,15 @@
 
       const pc = new RTCPeerConnection({ iceServers: [] });
       this.hostPeerConn = pc;
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed') {
+          this.onConnectionStatus('disconnected');
+          this.onError('Falha ao conectar P2P com o Host. Confira se estão no mesmo Wi-Fi/Roteador.');
+        } else if (pc.connectionState === 'disconnected') {
+          this.onConnectionStatus('disconnected');
+        }
+      };
 
       pc.ondatachannel = (ev) => {
         const dc = ev.channel;
@@ -780,27 +843,39 @@
       await pc.setRemoteDescription(offerDesc);
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
-      await this.waitIceGathering(pc, 1600);
+      await this.waitIceGathering(pc, 4000);
 
       const answerToken = compressWebRTCSignal(pc.localDescription, 'answer');
       return { answerToken };
     }
 
-    waitIceGathering(pc, timeoutMs = 1500) {
+    waitIceGathering(pc, timeoutMs = 4000) {
       if (pc.iceGatheringState === 'complete') return Promise.resolve();
       return new Promise((resolve) => {
-        const timer = setTimeout(() => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
           pc.removeEventListener('icegatheringstatechange', check);
+          pc.removeEventListener('icecandidate', onCand);
           resolve();
-        }, timeoutMs);
+        };
+        const timer = setTimeout(finish, timeoutMs);
         const check = () => {
-          if (pc.iceGatheringState === 'complete') {
-            clearTimeout(timer);
-            pc.removeEventListener('icegatheringstatechange', check);
-            resolve();
+          if (pc.iceGatheringState === 'complete') finish();
+        };
+        const onCand = (ev) => {
+          // Assim que achar um candidato IPv4 real (não mDNS), já pode finalizar rápido!
+          if (ev.candidate && ev.candidate.candidate) {
+            const c = ev.candidate.candidate;
+            if (/ udp /i.test(c) && / \d{1,3}(\.\d{1,3}){3} /.test(c)) {
+              setTimeout(finish, 200);
+            }
           }
         };
         pc.addEventListener('icegatheringstatechange', check);
+        pc.addEventListener('icecandidate', onCand);
       });
     }
 

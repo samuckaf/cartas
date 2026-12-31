@@ -398,10 +398,7 @@
           if (c) botCards.push({ id: c.id, instanceId: c.instanceId, text: c.text, isBlank: false });
         }
         if (botCards.length > 0) {
-          // Toda vez que o jogador usa carta(s), já recebe nova(s) para manter a mão com 6 cartas
-      this.replenishPlayerHand(player, HAND_SIZE);
-
-      this.submissions.push({
+          this.submissions.push({
             subId: uid('sub'),
             playerId: BOT_ID,
             cards: botCards,
